@@ -94,6 +94,8 @@ begin
 end;
 $$;
 
+revoke all on function public.sync_community_profile() from PUBLIC, anon, authenticated;
+
 drop trigger if exists sync_community_profile_after_auth_change on auth.users;
 create trigger sync_community_profile_after_auth_change
   after insert or update on auth.users
