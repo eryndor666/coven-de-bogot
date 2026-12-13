@@ -274,7 +274,18 @@ export const getCommunityBirthdays = createServerFn({ method: "GET" })
       .order("birthday_month", { ascending: true })
       .order("birthday_day", { ascending: true });
     if (error) reportDatabaseError("community birthdays lookup", error);
-    return { birthdays: (data ?? []) as CommunityBirthdayView[] };
+    const { data: ownProfile, error: ownError } = await getCommunityAdminClient()
+      .from("community_profiles")
+      .select("birthday_month, birthday_day")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (ownError) reportDatabaseError("own birthday lookup", ownError);
+    return {
+      birthdays: (data ?? []) as CommunityBirthdayView[],
+      ownBirthday: ownProfile?.birthday_month && ownProfile.birthday_day
+        ? { month: ownProfile.birthday_month, day: ownProfile.birthday_day }
+        : null,
+    };
   });
 
 export const saveCommunityBirthday = createServerFn({ method: "POST" })
