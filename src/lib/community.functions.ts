@@ -14,6 +14,7 @@ import {
 import {
   getCommunityAdminClient,
   getCommunityProfile,
+  getAuthenticatedCommunityEmail,
   isCommunityAdmin,
   requireCommunityMember,
 } from "./community.server";
@@ -26,19 +27,20 @@ function reportDatabaseError(operation: string, error: { message: string }) {
 export const getCommunityAccess = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const email = context.claims["email"];
+    const email = await getAuthenticatedCommunityEmail(context.userId);
     const profile = await getCommunityProfile(context.userId);
+    const isAdmin = isCommunityAdmin(email);
 
-    if (!profile) {
+    if (!profile && !isAdmin) {
       throw new Error("No encontramos tu perfil. Contacta a la administración.");
     }
 
     return {
       userId: context.userId,
-      email: typeof email === "string" ? email : profile.email,
-      fullName: profile.full_name,
-      status: profile.status,
-      isAdmin: isCommunityAdmin(email),
+      email: email ?? profile?.email ?? "",
+      fullName: profile?.full_name ?? "Administración",
+      status: profile?.status ?? "approved",
+      isAdmin,
     };
   });
 
@@ -204,7 +206,7 @@ export const deleteCommunityComment = createServerFn({ method: "POST" })
 export const getCommunityAdminDashboard = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    if (!isCommunityAdmin(context.claims["email"])) {
+    if (!isCommunityAdmin(await getAuthenticatedCommunityEmail(context.userId))) {
       throw new Error("No tienes permisos de administración.");
     }
 
