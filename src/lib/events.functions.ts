@@ -35,7 +35,7 @@ function fail(operation: string, error: { message: string }): never {
 
 export const getPublicEvents = createServerFn({ method: "GET" }).handler(async () => {
   const db = getCommunityAdminClient();
-  const { data, error } = await db.from("community_events").select("*")
+  const { data, error } = await db.from("community_events").select("id, title, description, starts_at, ends_at, location, visibility, status, capacity, registration_deadline")
     .eq("visibility", "public").eq("status", "published")
     .gte("starts_at", new Date().toISOString()).order("starts_at", { ascending: true }).limit(100);
   if (error) fail("public events lookup", error);
@@ -46,7 +46,7 @@ export const getCommunityEvents = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await requireCommunityMember(context.userId, context.claims["email"]);
-    const { data, error } = await getCommunityAdminClient().from("community_events").select("*")
+    const { data, error } = await getCommunityAdminClient().from("community_events").select("id, title, description, starts_at, ends_at, location, visibility, status, capacity, registration_deadline")
       .in("status", ["published"]).gte("starts_at", new Date().toISOString())
       .order("starts_at", { ascending: true }).limit(100);
     if (error) fail("community events lookup", error);
