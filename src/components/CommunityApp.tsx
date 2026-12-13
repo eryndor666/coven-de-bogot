@@ -63,6 +63,20 @@ function errorText(error: unknown) {
     : "Ocurrió un error inesperado. Inténtalo de nuevo.";
 }
 
+function getTimeGreeting() {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "America/Bogota",
+      hour: "2-digit",
+      hourCycle: "h23",
+    }).format(new Date()),
+  );
+
+  if (hour >= 5 && hour < 12) return "Buenos días";
+  if (hour >= 12 && hour < 19) return "Buenas tardes";
+  return "Buenas noches";
+}
+
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("es-CO", {
     dateStyle: "medium",
@@ -94,6 +108,13 @@ export function CommunityApp() {
   const [dashboard, setDashboard] = useState<AdminDashboard | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [timeGreeting, setTimeGreeting] = useState(getTimeGreeting);
+
+  useEffect(() => {
+    const updateGreeting = () => setTimeGreeting(getTimeGreeting());
+    const interval = window.setInterval(updateGreeting, 60_000);
+    return () => window.clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -423,7 +444,11 @@ export function CommunityApp() {
                 {access.isAdmin ? "Administración del círculo" : "El círculo interior"}
               </p>
               <h1 className="mt-4 text-3xl text-foreground sm:text-5xl">
-                {view === "admin" ? "Cuidar la comunidad" : view === "events" ? "Encuentros del coven" : `Bienvenida, ${access.fullName}`}
+                {view === "admin"
+                  ? "Cuidar la comunidad"
+                  : view === "events"
+                    ? "Encuentros del coven"
+                    : `¡${timeGreeting}, ${access.fullName}!`}
               </h1>
               <p className="mt-3 text-muted-foreground">
                 {view === "admin"
