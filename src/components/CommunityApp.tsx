@@ -475,6 +475,7 @@ export function CommunityApp() {
                 dashboard={dashboard}
                 busy={busy}
                 onStatusChange={(userId, status) => void moderateMember(userId, status)}
+                onAddNote={(userId, note) => void addAdminNote(userId, note)}
                 onDeletePost={(postId) => void removePost(postId)}
               />
             ) : (
