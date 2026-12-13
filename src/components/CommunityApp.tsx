@@ -16,6 +16,7 @@ import {
 import { useEffect, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
+import { BirthdaysPanel } from "@/components/BirthdaysPanel";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -51,7 +52,7 @@ type AdminPost = {
 };
 
 type AdminDashboard = { members: AdminMemberView[]; posts: AdminPost[] };
-type View = "community" | "admin";
+type View = "community" | "birthdays" | "admin";
 type AccessMode = "login" | "signup";
 
 function errorText(error: unknown) {
@@ -435,6 +436,10 @@ export function CommunityApp() {
                   <MessageCircle aria-hidden="true" />
                   Comunidad
                 </TabButton>
+                <TabButton active={view === "birthdays"} onClick={() => setView("birthdays")}>
+                  <Moon aria-hidden="true" />
+                  Cumpleaños
+                </TabButton>
                 <TabButton active={view === "admin"} onClick={() => setView("admin")}>
                   <ShieldCheck aria-hidden="true" />
                   Administración
@@ -442,7 +447,9 @@ export function CommunityApp() {
               </div>
             ) : null}
 
-            {view === "admin" && access.isAdmin ? (
+            {view === "birthdays" ? (
+              <BirthdaysPanel fullName={access.fullName} />
+            ) : view === "admin" && access.isAdmin ? (
               <AdminArea
                 dashboard={dashboard}
                 busy={busy}
