@@ -32,15 +32,15 @@ accounts and data are not copied; members must register again.
 
 Configure these values locally and in Cloudflare Pages/Workers:
 
-| Variable | Use |
-| --- | --- |
-| `VITE_SUPABASE_URL` | Supabase project URL, available in the browser build |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key, available in the browser build |
-| `SUPABASE_URL` | Same project URL, used by server functions |
-| `SUPABASE_PUBLISHABLE_KEY` | Same publishable key, used to validate signed-in sessions |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase service role key; never prefix it with `VITE_` |
-| `COMMUNITY_ADMIN_EMAILS` | Exactly four administrator emails, comma-separated; server-only |
-| `LOVABLE_API_KEY` | Keeps email notifications enabled for the existing contact form |
+| Variable                        | Use                                                                     |
+| ------------------------------- | ----------------------------------------------------------------------- |
+| `VITE_SUPABASE_URL`             | Supabase project URL, available in the browser build                    |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key, available in the browser build                |
+| `SUPABASE_URL`                  | Same project URL, used by server functions                              |
+| `SUPABASE_PUBLISHABLE_KEY`      | Same publishable key, used to validate signed-in sessions               |
+| `SUPABASE_SERVICE_ROLE_KEY`     | Server-only Supabase service role key; never prefix it with `VITE_`     |
+| `COMMUNITY_ADMIN_EMAILS`        | One or more distinct administrator emails, comma-separated; server-only |
+| `LOVABLE_API_KEY`               | Keeps email notifications enabled for the existing contact form         |
 
 Set the `VITE_` variables in Cloudflare's build environment and the server variables in the
 Worker's runtime environment. Mark `SUPABASE_SERVICE_ROLE_KEY` as a secret. After saving the

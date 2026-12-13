@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
 import type { CommunityComment, CommunityPost, CommunityProfile } from "./community";
 
 type CommunityDatabase = {
@@ -73,8 +74,12 @@ export function isCommunityAdmin(email: unknown) {
     .map((value) => value.trim().toLowerCase())
     .filter(Boolean);
 
-  if (admins.length !== 4 || new Set(admins).size !== 4) {
-    throw new Error("Configure exactly four distinct community administrator emails.");
+  if (
+    admins.length === 0 ||
+    new Set(admins).size !== admins.length ||
+    admins.some((admin) => !z.email().safeParse(admin).success)
+  ) {
+    throw new Error("Configure one or more distinct, valid community administrator emails.");
   }
 
   return admins.includes(email.trim().toLowerCase());
