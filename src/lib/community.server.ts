@@ -100,15 +100,29 @@ export async function getCommunityProfile(userId: string) {
   return data;
 }
 
-export async function requireCommunityMember(userId: string, email: unknown) {
+export async function getAuthenticatedCommunityEmail(userId: string) {
+  const { data, error } = await getCommunityAdminClient().auth.admin.getUserById(userId);
+
+  if (error) {
+    console.error("community authenticated account lookup failed", error.message);
+    throw new Error("No pudimos verificar tu cuenta. Inicia sesión nuevamente.");
+  }
+
+  return data.user.email ?? null;
+}
+
+export async function requireCommunityMember(userId: string, _email?: unknown) {
+  // Read the verified email from Supabase Auth rather than trusting an optional JWT email claim.
+  const email = await getAuthenticatedCommunityEmail(userId);
   const admin = isCommunityAdmin(email);
   const profile = await getCommunityProfile(userId);
 
-  if (!profile) {
+  // Administrators may access the community even if their profile row has not been provisioned.
+  if (!profile && !admin) {
     throw new Error("No encontramos tu perfil. Contacta a la administración.");
   }
 
-  if (!admin && profile.status !== "approved") {
+  if (!admin && profile?.status !== "approved") {
     throw new Error("Tu acceso a la comunidad aún no ha sido aprobado.");
   }
 
