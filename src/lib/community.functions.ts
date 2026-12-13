@@ -220,7 +220,12 @@ export const getCommunityAdminDashboard = createServerFn({ method: "GET" })
 
     return {
       members: (members ?? []).map((member) => ({
-        ...member,
+        user_id: member.user_id,
+        email: member.email,
+        full_name: member.full_name,
+        application_message: member.application_message,
+        status: member.status,
+        created_at: member.created_at,
         isAdmin: isCommunityAdmin(member.email),
       })),
       posts: (posts ?? []).map((post) => ({
