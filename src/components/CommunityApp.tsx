@@ -1,6 +1,7 @@
 import { useServerFn } from "@tanstack/react-start";
 import {
   Check,
+  CalendarDays,
   Clock3,
   LogIn,
   LogOut,
@@ -440,6 +441,10 @@ export function CommunityApp() {
                   <Moon aria-hidden="true" />
                   Cumpleaños
                 </TabButton>
+                <TabButton active={view === "events"} onClick={() => setView("events")}>
+                  <CalendarDays aria-hidden="true" />
+                  Eventos
+                </TabButton>
                 {access.isAdmin ? (
                   <TabButton active={view === "admin"} onClick={() => setView("admin")}>
                     <ShieldCheck aria-hidden="true" />
@@ -450,6 +455,8 @@ export function CommunityApp() {
 
             {view === "birthdays" ? (
               <BirthdaysPanel fullName={access.fullName} />
+            ) : view === "events" ? (
+              <CommunityEventsPanel />
             ) : view === "admin" && access.isAdmin ? (
               <AdminArea
                 dashboard={dashboard}
@@ -930,6 +937,10 @@ function AdminArea({
             </p>
           ) : null}
         </div>
+      </section>
+      <section>
+        <h2 className="mb-4 font-display text-xl text-foreground">Gestión de eventos</h2>
+        <AdminEventsPanel />
       </section>
     </div>
   );
