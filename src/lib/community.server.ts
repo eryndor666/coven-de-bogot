@@ -32,6 +32,50 @@ type CommunityDatabase = {
       community_admin_notes: {
         Row: { id: string; member_user_id: string; author_email: string; note: string; created_at: string };
         Insert: { id?: string; member_user_id: string; author_email: string; note: string; created_at?: string };
+
+      community_events: {
+        Row: {
+          id: string; created_by: string; title: string; description: string;
+          starts_at: string; ends_at: string | null; location: string;
+          visibility: "public" | "private"; status: "draft" | "published" | "cancelled";
+          capacity: number | null; registration_deadline: string | null;
+          created_at: string; updated_at: string;
+        };
+        Insert: {
+          id?: string; created_by: string; title: string; description: string;
+          starts_at: string; ends_at?: string | null; location?: string;
+          visibility?: "public" | "private"; status?: "draft" | "published" | "cancelled";
+          capacity?: number | null; registration_deadline?: string | null;
+          created_at?: string; updated_at?: string;
+        };
+        Update: Partial<{
+          title: string; description: string; starts_at: string; ends_at: string | null;
+          location: string; visibility: "public" | "private";
+          status: "draft" | "published" | "cancelled"; capacity: number | null;
+          registration_deadline: string | null; updated_at: string;
+        }>;
+        Relationships: [];
+      };
+      event_registrations: {
+        Row: {
+          id: string; event_id: string; full_name: string; email: string;
+          phone: string; note: string; status: "pending" | "approved" | "rejected";
+          created_at: string;
+        };
+        Insert: {
+          id?: string; event_id: string; full_name: string; email: string;
+          phone?: string; note?: string; status?: "pending" | "approved" | "rejected";
+          created_at?: string;
+        };
+        Update: Partial<{ status: "pending" | "approved" | "rejected" }>;
+        Relationships: [];
+      };
+      event_attendance_responses: {
+        Row: { id: string; event_id: string; user_id: string; attendance: "yes" | "no" | "maybe"; bring_item: string; created_at: string; updated_at: string };
+        Insert: { id?: string; event_id: string; user_id: string; attendance: "yes" | "no" | "maybe"; bring_item?: string; created_at?: string; updated_at?: string };
+        Update: Partial<{ attendance: "yes" | "no" | "maybe"; bring_item: string; updated_at: string }>;
+        Relationships: [];
+      };
       page_admins: {
         Row: { user_id: string; created_at: string };
         Insert: { user_id: string; created_at?: string };

@@ -123,14 +123,19 @@ function Index() {
               </a>
             ))}
           </nav>
-          <Button
-            asChild
-            variant="outline"
-            size="sm"
-            className="shrink-0 font-display uppercase tracking-wider"
-          >
-            <a href="/comunidad">Comunidad</a>
-          </Button>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button asChild variant="ghost" size="sm" className="font-display uppercase tracking-wider">
+              <a href="/eventos">Eventos</a>
+            </Button>
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="font-display uppercase tracking-wider"
+            >
+              <a href="/comunidad">Comunidad</a>
+            </Button>
+          </div>
         </div>
       </header>
 

@@ -1,6 +1,7 @@
 import { useServerFn } from "@tanstack/react-start";
 import {
   Check,
+  CalendarDays,
   Clock3,
   LogIn,
   LogOut,
@@ -17,6 +18,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
 import { BirthdaysPanel } from "@/components/BirthdaysPanel";
+import { AdminEventsPanel, CommunityEventsPanel } from "@/components/EventsPanels";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -53,13 +55,27 @@ type AdminPost = {
 };
 
 type AdminDashboard = { members: AdminMemberView[]; posts: AdminPost[] };
-type View = "community" | "birthdays" | "admin";
+type View = "community" | "birthdays" | "events" | "admin";
 type AccessMode = "login" | "signup";
 
 function errorText(error: unknown) {
   return error instanceof Error
     ? error.message
     : "Ocurrió un error inesperado. Inténtalo de nuevo.";
+}
+
+function getTimeGreeting() {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "America/Bogota",
+      hour: "2-digit",
+      hourCycle: "h23",
+    }).format(new Date()),
+  );
+
+  if (hour >= 5 && hour < 12) return "Buenos días";
+  if (hour >= 12 && hour < 19) return "Buenas tardes";
+  return "Buenas noches";
 }
 
 function formatDate(value: string) {
@@ -94,6 +110,13 @@ export function CommunityApp() {
   const [dashboard, setDashboard] = useState<AdminDashboard | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [timeGreeting, setTimeGreeting] = useState(getTimeGreeting);
+
+  useEffect(() => {
+    const updateGreeting = () => setTimeGreeting(getTimeGreeting());
+    const interval = window.setInterval(updateGreeting, 60_000);
+    return () => window.clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -442,12 +465,18 @@ export function CommunityApp() {
                 {access.isAdmin ? "Administración del círculo" : "El círculo interior"}
               </p>
               <h1 className="mt-4 text-3xl text-foreground sm:text-5xl">
-                {view === "admin" ? "Cuidar la comunidad" : `Bienvenida, ${access.fullName}`}
+                {view === "admin"
+                  ? "Cuidar la comunidad"
+                  : view === "events"
+                    ? "Encuentros del coven"
+                    : `¡${timeGreeting}, ${access.fullName}!`}
               </h1>
               <p className="mt-3 text-muted-foreground">
                 {view === "admin"
-                  ? "Revisa solicitudes y modera las publicaciones del coven."
-                  : "Un espacio privado para compartir y aprender en comunidad."}
+                  ? "Revisa solicitudes, eventos y publicaciones del coven."
+                  : view === "events"
+                    ? "Consulta los encuentros públicos y los reservados a integrantes aprobados."
+                    : "Un espacio privado para compartir y aprender en comunidad."}
               </p>
             </div>
 
@@ -460,6 +489,10 @@ export function CommunityApp() {
                   <Moon aria-hidden="true" />
                   Cumpleaños
                 </TabButton>
+                <TabButton active={view === "events"} onClick={() => setView("events")}>
+                  <CalendarDays aria-hidden="true" />
+                  Eventos
+                </TabButton>
                 {access.isAdmin ? (
                   <TabButton active={view === "admin"} onClick={() => setView("admin")}>
                     <ShieldCheck aria-hidden="true" />
@@ -470,6 +503,20 @@ export function CommunityApp() {
 
             {view === "birthdays" ? (
               <BirthdaysPanel fullName={access.fullName} />
+            ) : view === "events" ? (
+              access.isAdmin ? (
+                <div className="space-y-4">
+                  <div>
+                    <h2 className="font-display text-xl text-foreground">Gestión de eventos</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Como administrador puedes crear encuentros, elegir su visibilidad y gestionar las solicitudes de participación.
+                    </p>
+                  </div>
+                  <AdminEventsPanel />
+                </div>
+              ) : (
+                <CommunityEventsPanel />
+              )
             ) : view === "admin" && access.isAdmin ? (
               <AdminArea
                 dashboard={dashboard}
