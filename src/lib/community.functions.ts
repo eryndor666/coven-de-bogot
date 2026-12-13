@@ -37,7 +37,7 @@ export const getCommunityAccess = createServerFn({ method: "GET" })
 
     return {
       userId: context.userId,
-      email: profile.email,
+      email: typeof email === "string" ? email : profile.email,
       fullName: profile.full_name,
       status: profile.status,
       isAdmin: isCommunityAdmin(email),
@@ -236,6 +236,17 @@ export const getCommunityAdminDashboard = createServerFn({ method: "GET" })
       const { data: authResult, error: authError } = await db.auth.admin.getUserById(member.user_id);
       if (authError) reportDatabaseError("community email confirmation lookup", authError);
       return {
+    const ordinaryMembers = await Promise.all(
+      (members ?? []).map(async (member) => {
+        const { data: account, error: accountError } = await db.auth.admin.getUserById(member.user_id);
+        if (accountError) reportDatabaseError("community account role lookup", accountError);
+        return isCommunityAdmin(account.user.email) ? null : member;
+      }),
+    );
+
+    return {
+      // Administrative accounts are not membership applications or ordinary members.
+      members: ordinaryMembers.filter((member) => member !== null).map((member) => ({
         user_id: member.user_id,
         email: member.email,
         full_name: member.full_name,
@@ -250,6 +261,8 @@ export const getCommunityAdminDashboard = createServerFn({ method: "GET" })
 
     return {
       members: memberViews,
+        isAdmin: false,
+      })),
       posts: (posts ?? []).map((post) => ({
         ...post,
         author_name:
@@ -270,12 +283,15 @@ export const setCommunityMemberStatus = createServerFn({ method: "POST" })
     const { data: member, error: lookupError } = await db
       .from("community_profiles")
       .select("email, full_name")
+      .select("user_id")
       .eq("user_id", data.userId)
       .maybeSingle();
 
     if (lookupError) reportDatabaseError("community member lookup", lookupError);
     if (!member) throw new Error("La solicitud ya no existe.");
-    if (isCommunityAdmin(member.email)) {
+    const { data: authMember, error: authLookupError } = await db.auth.admin.getUserById(data.userId);
+    if (authLookupError) reportDatabaseError("community account lookup", authLookupError);
+    if (isCommunityAdmin(authMember.user.email)) {
       throw new Error("No puedes cambiar el estado de otra cuenta administradora.");
     }
 
@@ -325,8 +341,7 @@ export const getCommunityBirthdays = createServerFn({ method: "GET" })
     const db = getCommunityAdminClient();
     const { data, error } = await db
       .from("community_profiles")
-      .select("user_id, full_name, birthday_month, birthday_day")
-      .eq("status", "approved")
+      .select("user_id, status, full_name, birthday_month, birthday_day")
       .not("birthday_month", "is", null)
       .not("birthday_day", "is", null)
       .order("birthday_month", { ascending: true })
@@ -340,8 +355,16 @@ export const getCommunityBirthdays = createServerFn({ method: "GET" })
         console.error("birthday visibility lookup failed", authError.message);
         return null;
       }
-      return authResult.user.user_metadata?.birthday_visibility === "community"
-        ? person as CommunityBirthdayView
+      const isAdmin = isCommunityAdmin(authResult.user.email);
+      const isApprovedMember = person.status === "approved";
+      return (isAdmin || isApprovedMember) &&
+        authResult.user.user_metadata?.birthday_visibility === "community"
+        ? {
+            user_id: person.user_id,
+            full_name: person.full_name,
+            birthday_month: person.birthday_month,
+            birthday_day: person.birthday_day,
+          } as CommunityBirthdayView
         : null;
     }));
     const { data: ownProfile, error: ownError } = await db
