@@ -3,11 +3,13 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
   commentIdSchema,
   commentSchema,
+  birthdayInputSchema,
   memberStatusInputSchema,
   postIdSchema,
   postSchema,
   type CommunityCommentView,
   type CommunityPostView,
+  type CommunityBirthdayView,
 } from "./community";
 import {
   getCommunityAdminClient,
@@ -256,5 +258,33 @@ export const setCommunityMemberStatus = createServerFn({ method: "POST" })
       .eq("user_id", data.userId);
 
     if (error) reportDatabaseError("community member status update", error);
+    return { ok: true };
+  });
+
+export const getCommunityBirthdays = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireCommunityMember(context.userId, context.claims["email"]);
+    const { data, error } = await getCommunityAdminClient()
+      .from("community_profiles")
+      .select("user_id, full_name, birthday_month, birthday_day")
+      .not("birthday_month", "is", null)
+      .not("birthday_day", "is", null)
+      .order("birthday_month", { ascending: true })
+      .order("birthday_day", { ascending: true });
+    if (error) reportDatabaseError("community birthdays lookup", error);
+    return { birthdays: (data ?? []) as CommunityBirthdayView[] };
+  });
+
+export const saveCommunityBirthday = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(birthdayInputSchema)
+  .handler(async ({ data, context }) => {
+    await requireCommunityMember(context.userId, context.claims["email"]);
+    const { error } = await getCommunityAdminClient()
+      .from("community_profiles")
+      .update({ birthday_month: data.month, birthday_day: data.day })
+      .eq("user_id", context.userId);
+    if (error) reportDatabaseError("community birthday update", error);
     return { ok: true };
   });
