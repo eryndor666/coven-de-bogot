@@ -458,7 +458,19 @@ export function CommunityApp() {
             {view === "birthdays" ? (
               <BirthdaysPanel fullName={access.fullName} />
             ) : view === "events" ? (
-              <CommunityEventsPanel />
+              access.isAdmin ? (
+                <div className="space-y-4">
+                  <div>
+                    <h2 className="font-display text-xl text-foreground">Gestión de eventos</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Como administrador puedes crear encuentros, elegir su visibilidad y gestionar las solicitudes de participación.
+                    </p>
+                  </div>
+                  <AdminEventsPanel />
+                </div>
+              ) : (
+                <CommunityEventsPanel />
+              )
             ) : view === "admin" && access.isAdmin ? (
               <AdminArea
                 dashboard={dashboard}
@@ -939,10 +951,6 @@ function AdminArea({
             </p>
           ) : null}
         </div>
-      </section>
-      <section>
-        <h2 className="mb-4 font-display text-xl text-foreground">Gestión de eventos</h2>
-        <AdminEventsPanel />
       </section>
     </div>
   );
