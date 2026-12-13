@@ -40,6 +40,7 @@ import {
   getCommunityAdminDashboard,
   getCommunityFeed,
   setCommunityMemberStatus,
+  saveCommunityAdminNote,
 } from "@/lib/community.functions";
 
 type AdminPost = {
@@ -82,6 +83,7 @@ export function CommunityApp() {
   const deletePost = useServerFn(deleteCommunityPost);
   const deleteComment = useServerFn(deleteCommunityComment);
   const changeMemberStatus = useServerFn(setCommunityMemberStatus);
+  const saveAdminNote = useServerFn(saveCommunityAdminNote);
 
   const [access, setAccess] = useState<CommunityAccess | null>(null);
   const [loading, setLoading] = useState(true);
@@ -345,7 +347,26 @@ export function CommunityApp() {
     setBusy(true);
     setNotice("");
     try {
-      await changeMemberStatus({ data: { userId, status } });
+      const result = await changeMemberStatus({ data: { userId, status } });
+      setNotice(result.notificationSent
+        ? "Decisión guardada y correo enviado a la persona solicitante."
+        : "Decisión guardada, pero no se pudo enviar el correo. Revisa la configuración de Resend.");
+      setRefreshKey((key) => key + 1);
+    } catch (error) {
+      setNotice(errorText(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+
+  async function addAdminNote(userId: string, note: string) {
+    if (busy) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      await saveAdminNote({ data: { userId, note } });
+      setNotice("Observación privada guardada.");
       setRefreshKey((key) => key + 1);
     } catch (error) {
       setNotice(errorText(error));
@@ -801,11 +822,13 @@ function AdminArea({
   dashboard,
   busy,
   onStatusChange,
+  onAddNote,
   onDeletePost,
 }: {
   dashboard: AdminDashboard | null;
   busy: boolean;
   onStatusChange: (userId: string, status: "approved" | "rejected") => void;
+  onAddNote: (userId: string, note: string) => void;
   onDeletePost: (postId: string) => void;
 }) {
   if (!dashboard) {
@@ -847,10 +870,37 @@ function AdminArea({
                   <p className="mt-1 text-xs text-muted-foreground">
                     {statusLabel(member.status)} · {formatDate(member.created_at)}
                   </p>
+                  <p className={`mt-1 text-xs ${member.emailConfirmed ? "text-primary" : "text-destructive"}`}>
+                    {member.emailConfirmed ? "Correo confirmado" : "Correo sin confirmar"}
+                  </p>
                   {member.application_message ? (
                     <p className="mt-2 max-w-2xl whitespace-pre-wrap text-sm text-muted-foreground">
                       {member.application_message}
                     </p>
+                  ) : null}
+                  {member.notes.length ? (
+                    <div className="mt-3 border-l-2 border-primary/40 pl-3">
+                      <p className="text-xs uppercase tracking-wider text-primary">Notas privadas del equipo</p>
+                      {member.notes.map((note) => (
+                        <p key={note.id} className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">
+                          <span className="text-foreground">{note.author_email}</span> · {formatDate(note.created_at)}<br />{note.note}
+                        </p>
+                      ))}
+                    </div>
+                  ) : null}
+                  {!member.isAdmin ? (
+                    <form className="mt-3 flex w-full max-w-2xl flex-col gap-2" onSubmit={(event) => {
+                      event.preventDefault();
+                      const form = event.currentTarget;
+                      const value = new FormData(form).get("adminNote");
+                      if (typeof value === "string" && value.trim()) {
+                        onAddNote(member.user_id, value.trim());
+                        form.reset();
+                      }
+                    }}>
+                      <Textarea name="adminNote" rows={2} maxLength={2000} placeholder="Observación privada para el equipo administrador..." aria-label="Observación privada" />
+                      <div><Button type="submit" size="sm" variant="outline" disabled={busy}>Guardar nota privada</Button></div>
+                    </form>
                   ) : null}
                 </div>
                 {member.isAdmin ? (
@@ -863,7 +913,7 @@ function AdminArea({
                       <Button
                         type="button"
                         size="sm"
-                        disabled={busy}
+                        disabled={busy || !member.emailConfirmed}
                         onClick={() => onStatusChange(member.user_id, "approved")}
                       >
                         <Check aria-hidden="true" />
