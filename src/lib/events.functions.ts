@@ -15,6 +15,12 @@ const eventSchema = z.object({
   registrationDeadline: z.union([z.iso.datetime({ offset: true }), z.literal("")]).optional(),
 });
 const eventIdSchema = z.object({ eventId: z.uuid() });
+const attendanceSchema = z.object({
+  eventId: z.uuid(),
+  attendance: z.enum(["yes", "no", "maybe"]),
+  bringItem: z.string().trim().max(300).default(""),
+});
+
 const registrationSchema = z.object({
   eventId: z.uuid(),
   fullName: z.string().trim().min(2).max(100),
@@ -50,7 +56,33 @@ export const getCommunityEvents = createServerFn({ method: "GET" })
       .in("status", ["published"]).gte("starts_at", new Date().toISOString())
       .order("starts_at", { ascending: true }).limit(100);
     if (error) fail("community events lookup", error);
-    return { events: data ?? [] };
+    const eventIds = (data ?? []).map((event) => event.id);
+    const { data: responses, error: responseError } = eventIds.length
+      ? await getCommunityAdminClient().from("event_attendance_responses").select("event_id, attendance, bring_item").eq("user_id", context.userId).in("event_id", eventIds)
+      : { data: [], error: null };
+    if (responseError) fail("member event attendance lookup", responseError);
+    const ownResponses = new Map((responses ?? []).map((response) => [response.event_id, response]));
+    return { events: (data ?? []).map((event) => ({ ...event, my_response: ownResponses.get(event.id) ?? null })) };
+  });
+
+export const saveEventAttendance = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth]).validator(attendanceSchema)
+  .handler(async ({ data, context }) => {
+    await requireCommunityMember(context.userId, context.claims["email"]);
+    const db = getCommunityAdminClient();
+    const { data: event, error: eventError } = await db.from("community_events")
+      .select("id, starts_at, registration_deadline, status").eq("id", data.eventId).maybeSingle();
+    if (eventError) fail("attendance event lookup", eventError);
+    if (!event || event.status !== "published" || new Date(event.starts_at).getTime() <= Date.now() ||
+      (event.registration_deadline && new Date(event.registration_deadline).getTime() < Date.now())) {
+      throw new Error("Este evento ya no admite confirmaciones.");
+    }
+    const { error } = await db.from("event_attendance_responses").upsert({
+      event_id: data.eventId, user_id: context.userId, attendance: data.attendance,
+      bring_item: data.attendance === "yes" ? data.bringItem : "", updated_at: new Date().toISOString(),
+    }, { onConflict: "event_id,user_id" });
+    if (error) fail("save event attendance", error);
+    return { ok: true };
   });
 
 export const createCommunityEvent = createServerFn({ method: "POST" })
@@ -72,13 +104,22 @@ export const getCommunityEventAdmin = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     if (!(await isCommunityAdmin(context.userId))) throw new Error("No tienes permisos de administración.");
     const db = getCommunityAdminClient();
-    const [{ data: events, error: eventsError }, { data: registrations, error: registrationsError }] = await Promise.all([
+    const [{ data: events, error: eventsError }, { data: registrations, error: registrationsError }, { data: attendance, error: attendanceError }] = await Promise.all([
       db.from("community_events").select("*").order("starts_at", { ascending: true }).limit(200),
       db.from("event_registrations").select("*").order("created_at", { ascending: false }).limit(500),
+      db.from("event_attendance_responses").select("event_id,user_id,attendance,bring_item,updated_at").order("updated_at", { ascending: false }).limit(1000),
     ]);
     if (eventsError) fail("admin event list", eventsError);
     if (registrationsError) fail("admin registration list", registrationsError);
-    return { events: events ?? [], registrations: registrations ?? [] };
+    if (attendanceError) fail("admin attendance list", attendanceError);
+    const userIds = [...new Set((attendance ?? []).map((response) => response.user_id))];
+    const { data: profiles, error: profilesError } = userIds.length
+      ? await db.from("community_profiles").select("user_id,full_name").in("user_id", userIds)
+      : { data: [], error: null };
+    if (profilesError) fail("admin attendance profiles", profilesError);
+    const names = new Map((profiles ?? []).map((profile) => [profile.user_id, profile.full_name]));
+    return { events: events ?? [], registrations: registrations ?? [],
+      attendance: (attendance ?? []).map((response) => ({ ...response, full_name: names.get(response.user_id) ?? "Integrante" })) };
   });
 
 export const updateEventRegistrationStatus = createServerFn({ method: "POST" })
