@@ -1,0 +1,260 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import {
+  commentIdSchema,
+  commentSchema,
+  memberStatusInputSchema,
+  postIdSchema,
+  postSchema,
+  type CommunityCommentView,
+  type CommunityPostView,
+} from "./community";
+import {
+  getCommunityAdminClient,
+  getCommunityProfile,
+  isCommunityAdmin,
+  requireCommunityMember,
+} from "./community.server";
+
+function reportDatabaseError(operation: string, error: { message: string }) {
+  console.error(`${operation} failed`, error.message);
+  throw new Error("No pudimos completar la operación. Inténtalo de nuevo.");
+}
+
+export const getCommunityAccess = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const email = context.claims["email"];
+    const profile = await getCommunityProfile(context.userId);
+
+    if (!profile) {
+      throw new Error("No encontramos tu perfil. Contacta a la administración.");
+    }
+
+    return {
+      userId: context.userId,
+      email: profile.email,
+      fullName: profile.full_name,
+      status: profile.status,
+      isAdmin: isCommunityAdmin(email),
+    };
+  });
+
+export const getCommunityFeed = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireCommunityMember(context.userId, context.claims["email"]);
+    const db = getCommunityAdminClient();
+    const { data: posts, error: postsError } = await db
+      .from("community_posts")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(100);
+
+    if (postsError) reportDatabaseError("community posts lookup", postsError);
+    if (!posts?.length) return { posts: [] as CommunityPostView[] };
+
+    const postIds = posts.map((post) => post.id);
+    const { data: comments, error: commentsError } = await db
+      .from("community_comments")
+      .select("*")
+      .in("post_id", postIds)
+      .order("created_at", { ascending: true });
+
+    if (commentsError) reportDatabaseError("community comments lookup", commentsError);
+
+    const authorIds = [
+      ...new Set([
+        ...posts.map((post) => post.author_id),
+        ...(comments ?? []).map((comment) => comment.author_id),
+      ]),
+    ];
+    const { data: profiles, error: profilesError } = await db
+      .from("community_profiles")
+      .select("user_id, full_name")
+      .in("user_id", authorIds);
+
+    if (profilesError) reportDatabaseError("community authors lookup", profilesError);
+    const names = new Map((profiles ?? []).map((profile) => [profile.user_id, profile.full_name]));
+    const commentsByPost = new Map<string, CommunityCommentView[]>();
+
+    for (const comment of comments ?? []) {
+      const postComments = commentsByPost.get(comment.post_id) ?? [];
+      postComments.push({
+        ...comment,
+        author_name: names.get(comment.author_id) ?? "Miembro",
+      });
+      commentsByPost.set(comment.post_id, postComments);
+    }
+
+    return {
+      posts: posts.map((post) => ({
+        ...post,
+        author_name: names.get(post.author_id) ?? "Miembro",
+        comments: commentsByPost.get(post.id) ?? [],
+      })),
+    };
+  });
+
+export const createCommunityPost = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(postSchema)
+  .handler(async ({ data, context }) => {
+    await requireCommunityMember(context.userId, context.claims["email"]);
+    const { error } = await getCommunityAdminClient().from("community_posts").insert({
+      author_id: context.userId,
+      title: data.title,
+      body: data.body,
+    });
+
+    if (error) reportDatabaseError("community post insert", error);
+    return { ok: true };
+  });
+
+export const updateCommunityPost = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(postSchema.extend({ postId: postIdSchema.shape.postId }))
+  .handler(async ({ data, context }) => {
+    const { admin } = await requireCommunityMember(context.userId, context.claims["email"]);
+    const db = getCommunityAdminClient();
+    const { data: post, error: lookupError } = await db
+      .from("community_posts")
+      .select("author_id")
+      .eq("id", data.postId)
+      .maybeSingle();
+
+    if (lookupError) reportDatabaseError("community post lookup", lookupError);
+    if (!post) throw new Error("La publicación ya no existe.");
+    if (!admin && post.author_id !== context.userId) {
+      throw new Error("Solo puedes editar tus propias publicaciones.");
+    }
+
+    const { error } = await db
+      .from("community_posts")
+      .update({ title: data.title, body: data.body })
+      .eq("id", data.postId);
+
+    if (error) reportDatabaseError("community post update", error);
+    return { ok: true };
+  });
+
+export const deleteCommunityPost = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(postIdSchema)
+  .handler(async ({ data, context }) => {
+    const { admin } = await requireCommunityMember(context.userId, context.claims["email"]);
+    const db = getCommunityAdminClient();
+    const { data: post, error: lookupError } = await db
+      .from("community_posts")
+      .select("author_id")
+      .eq("id", data.postId)
+      .maybeSingle();
+
+    if (lookupError) reportDatabaseError("community post lookup", lookupError);
+    if (!post) throw new Error("La publicación ya no existe.");
+    if (!admin && post.author_id !== context.userId) {
+      throw new Error("Solo puedes eliminar tus propias publicaciones.");
+    }
+
+    const { error } = await db.from("community_posts").delete().eq("id", data.postId);
+    if (error) reportDatabaseError("community post delete", error);
+    return { ok: true };
+  });
+
+export const createCommunityComment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(commentSchema)
+  .handler(async ({ data, context }) => {
+    await requireCommunityMember(context.userId, context.claims["email"]);
+    const { error } = await getCommunityAdminClient().from("community_comments").insert({
+      post_id: data.postId,
+      author_id: context.userId,
+      body: data.body,
+    });
+
+    if (error) reportDatabaseError("community comment insert", error);
+    return { ok: true };
+  });
+
+export const deleteCommunityComment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(commentIdSchema)
+  .handler(async ({ data, context }) => {
+    const { admin } = await requireCommunityMember(context.userId, context.claims["email"]);
+    const db = getCommunityAdminClient();
+    const { data: comment, error: lookupError } = await db
+      .from("community_comments")
+      .select("author_id")
+      .eq("id", data.commentId)
+      .maybeSingle();
+
+    if (lookupError) reportDatabaseError("community comment lookup", lookupError);
+    if (!comment) throw new Error("El comentario ya no existe.");
+    if (!admin && comment.author_id !== context.userId) {
+      throw new Error("Solo puedes eliminar tus propios comentarios.");
+    }
+
+    const { error } = await db.from("community_comments").delete().eq("id", data.commentId);
+    if (error) reportDatabaseError("community comment delete", error);
+    return { ok: true };
+  });
+
+export const getCommunityAdminDashboard = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    if (!isCommunityAdmin(context.claims["email"])) {
+      throw new Error("No tienes permisos de administración.");
+    }
+
+    const db = getCommunityAdminClient();
+    const [{ data: members, error: membersError }, { data: posts, error: postsError }] =
+      await Promise.all([
+        db.from("community_profiles").select("*").order("created_at", { ascending: false }),
+        db.from("community_posts").select("*").order("created_at", { ascending: false }).limit(100),
+      ]);
+
+    if (membersError) reportDatabaseError("community member list", membersError);
+    if (postsError) reportDatabaseError("community moderation list", postsError);
+
+    return {
+      members: (members ?? []).map((member) => ({
+        ...member,
+        isAdmin: isCommunityAdmin(member.email),
+      })),
+      posts: (posts ?? []).map((post) => ({
+        ...post,
+        author_name:
+          members?.find((member) => member.user_id === post.author_id)?.full_name ?? "Miembro",
+      })),
+    };
+  });
+
+export const setCommunityMemberStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(memberStatusInputSchema)
+  .handler(async ({ data, context }) => {
+    if (!isCommunityAdmin(context.claims["email"])) {
+      throw new Error("No tienes permisos de administración.");
+    }
+
+    const db = getCommunityAdminClient();
+    const { data: member, error: lookupError } = await db
+      .from("community_profiles")
+      .select("email")
+      .eq("user_id", data.userId)
+      .maybeSingle();
+
+    if (lookupError) reportDatabaseError("community member lookup", lookupError);
+    if (!member) throw new Error("La solicitud ya no existe.");
+    if (isCommunityAdmin(member.email)) {
+      throw new Error("No puedes cambiar el estado de otra cuenta administradora.");
+    }
+
+    const { error } = await db
+      .from("community_profiles")
+      .update({ status: data.status })
+      .eq("user_id", data.userId);
+
+    if (error) reportDatabaseError("community member status update", error);
+    return { ok: true };
+  });
