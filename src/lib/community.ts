@@ -40,6 +40,8 @@ export type CommunityProfile = {
   full_name: string;
   application_message: string;
   status: MembershipStatus;
+  birthday_month: number | null;
+  birthday_day: number | null;
   created_at: string;
 };
 
