@@ -427,8 +427,10 @@ export function CommunityApp() {
               </h1>
               <p className="mt-3 text-muted-foreground">
                 {view === "admin"
-                  ? "Revisa solicitudes y modera las publicaciones del coven."
-                  : "Un espacio privado para compartir y aprender en comunidad."}
+                  ? "Revisa solicitudes, eventos y publicaciones del coven."
+                  : view === "events"
+                    ? "Consulta los encuentros públicos y los reservados a integrantes aprobados."
+                    : "Un espacio privado para compartir y aprender en comunidad."}
               </p>
             </div>
 
