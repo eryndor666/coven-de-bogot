@@ -79,5 +79,5 @@ export type CommunityAccess = {
 export type AdminMemberView = CommunityProfile & { isAdmin: boolean };
 
 
-export const birthdayInputSchema = z.object({ month: z.number().int().min(1).max(12), day: z.number().int().min(1).max(31) }).refine(({ month, day }) => day <= new Date(Date.UTC(2024, month, 0)).getUTCDate(), { message: "La fecha de cumpleaños no es válida." });
+export const birthdayInputSchema = z.object({ month: z.number().int().min(1).max(12), day: z.number().int().min(1).max(31), visibility: z.enum(["private", "community"]) }).refine(({ month, day }) => day <= new Date(Date.UTC(2024, month, 0)).getUTCDate(), { message: "La fecha de cumpleaños no es válida." });
 export type CommunityBirthdayView = { user_id: string; full_name: string; birthday_month: number; birthday_day: number };

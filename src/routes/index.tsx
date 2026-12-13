@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Eye, Flame, Leaf, Moon, Snowflake, Sparkles, Sun } from "lucide-react";
 import { MoonDisc } from "@/components/MoonDisc";
+import { WheelOfYear } from "@/components/WheelOfYear";
 import { RequestForm } from "@/components/RequestForm";
 import { Button } from "@/components/ui/button";
 import {
@@ -226,6 +227,7 @@ function Index() {
 
         <section id="rituales" className="scroll-mt-10 border-y border-border bg-secondary/40 px-5 py-24">
           <SectionTitle kicker="La rueda del año" title="Sabbats y encuentros" />
+          <WheelOfYear season={season} today={today} moon={moon} />
           <ol className="mx-auto mt-14 max-w-3xl divide-y divide-border border-y border-border">
             {sabbats.map((r, i) => (
               <li
