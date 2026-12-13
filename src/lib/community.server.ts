@@ -29,6 +29,44 @@ type CommunityDatabase = {
         Update: Partial<Omit<CommunityComment, "id" | "author_id" | "post_id" | "created_at">>;
         Relationships: [];
       };
+
+      community_events: {
+        Row: {
+          id: string; created_by: string; title: string; description: string;
+          starts_at: string; ends_at: string | null; location: string;
+          visibility: "public" | "private"; status: "draft" | "published" | "cancelled";
+          capacity: number | null; registration_deadline: string | null;
+          created_at: string; updated_at: string;
+        };
+        Insert: {
+          id?: string; created_by: string; title: string; description: string;
+          starts_at: string; ends_at?: string | null; location?: string;
+          visibility?: "public" | "private"; status?: "draft" | "published" | "cancelled";
+          capacity?: number | null; registration_deadline?: string | null;
+          created_at?: string; updated_at?: string;
+        };
+        Update: Partial<{
+          title: string; description: string; starts_at: string; ends_at: string | null;
+          location: string; visibility: "public" | "private";
+          status: "draft" | "published" | "cancelled"; capacity: number | null;
+          registration_deadline: string | null; updated_at: string;
+        }>;
+        Relationships: [];
+      };
+      event_registrations: {
+        Row: {
+          id: string; event_id: string; full_name: string; email: string;
+          phone: string; note: string; status: "pending" | "approved" | "rejected";
+          created_at: string;
+        };
+        Insert: {
+          id?: string; event_id: string; full_name: string; email: string;
+          phone?: string; note?: string; status?: "pending" | "approved" | "rejected";
+          created_at?: string;
+        };
+        Update: Partial<{ status: "pending" | "approved" | "rejected" }>;
+        Relationships: [];
+      };
       page_admins: {
         Row: { user_id: string; created_at: string };
         Insert: { user_id: string; created_at?: string };
