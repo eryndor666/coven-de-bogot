@@ -256,13 +256,15 @@ export const setCommunityMemberStatus = createServerFn({ method: "POST" })
     const db = getCommunityAdminClient();
     const { data: member, error: lookupError } = await db
       .from("community_profiles")
-      .select("email")
+      .select("user_id")
       .eq("user_id", data.userId)
       .maybeSingle();
 
     if (lookupError) reportDatabaseError("community member lookup", lookupError);
     if (!member) throw new Error("La solicitud ya no existe.");
-    if (isCommunityAdmin(member.email)) {
+    const { data: authMember, error: authLookupError } = await db.auth.admin.getUserById(data.userId);
+    if (authLookupError) reportDatabaseError("community account lookup", authLookupError);
+    if (isCommunityAdmin(authMember.user.email)) {
       throw new Error("No puedes cambiar el estado de otra cuenta administradora.");
     }
 
@@ -296,7 +298,7 @@ export const getCommunityBirthdays = createServerFn({ method: "GET" })
         console.error("birthday visibility lookup failed", authError.message);
         return null;
       }
-      const isAdmin = isCommunityAdmin(person.email);
+      const isAdmin = isCommunityAdmin(authResult.user.email);
       const isApprovedMember = person.status === "approved";
       return (isAdmin || isApprovedMember) &&
         authResult.user.user_metadata?.birthday_visibility === "community"
