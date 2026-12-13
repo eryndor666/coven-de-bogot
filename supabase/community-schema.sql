@@ -5,7 +5,11 @@ create table if not exists public.community_profiles (
   application_message text not null default '',
   status text not null default 'pending'
     check (status in ('pending', 'approved', 'rejected')),
-  created_at timestamptz not null default now()
+  birthday_month integer check (birthday_month between 1 and 12),
+  birthday_day integer check (birthday_day between 1 and 31),
+  created_at timestamptz not null default now(),
+  constraint community_profiles_birthday_pair_check
+    check ((birthday_month is null) = (birthday_day is null))
 );
 
 create table if not exists public.contact_requests (
