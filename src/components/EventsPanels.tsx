@@ -42,7 +42,7 @@ function EventCard({ event, publicForm = false }: { event: EventRecord; publicFo
       await sendRegistration({ data: {
         eventId: event.id, fullName: String(fd.get("fullName") ?? ""),
         email: String(fd.get("email") ?? ""), phone: String(fd.get("phone") ?? ""),
-        note: String(fd.get("note") ?? ""),
+        note: String(fd.get("note") ?? ""), website: String(fd.get("website") ?? ""),
       } });
       setSent(true);
     } catch (error) {
@@ -75,6 +75,7 @@ function EventCard({ event, publicForm = false }: { event: EventRecord; publicFo
                 <div className="space-y-1"><Label htmlFor={`event-email-${event.id}`}>Correo electrónico</Label><Input id={`event-email-${event.id}`} name="email" type="email" maxLength={255} required /></div>
                 <div className="space-y-1"><Label htmlFor={`event-phone-${event.id}`}>Teléfono (opcional)</Label><Input id={`event-phone-${event.id}`} name="phone" maxLength={40} /></div>
                 <div className="space-y-1"><Label htmlFor={`event-note-${event.id}`}>Mensaje (opcional)</Label><Input id={`event-note-${event.id}`} name="note" maxLength={1000} /></div>
+                <div aria-hidden="true" className="absolute -left-[9999px] size-px overflow-hidden"><label>Sitio web<input name="website" type="text" tabIndex={-1} autoComplete="off" /></label></div>
                 {message ? <p role="alert" className="text-sm text-destructive sm:col-span-2">{message}</p> : null}
                 <Button type="submit" disabled={busy} className="sm:col-span-2"><Send className="size-4" />{busy ? "Enviando..." : "Enviar solicitud"}</Button>
               </form>
