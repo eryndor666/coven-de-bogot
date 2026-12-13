@@ -137,12 +137,12 @@ function Index() {
         <section id="inicio" className="hero-background relative isolate flex min-h-[min(92svh,54rem)] items-center overflow-hidden px-5 py-28 sm:px-10 lg:px-[6.5vw]">
           <div aria-hidden="true" className="hero-stars absolute inset-0 z-0" />
           <div className="relative z-10 mx-auto w-full max-w-6xl">
-            <p className="max-w-xl font-display text-xs uppercase leading-loose tracking-[0.48em] text-[#f28a4b] sm:text-base">
+            <p className="max-w-xl font-display text-xs uppercase leading-loose tracking-[0.48em] text-primary sm:text-base">
               Aquelarre · 2.640 metros más cerca de las estrellas
             </p>
             <h1 className="font-hero mt-6 leading-[0.82] text-[#f3eddf]">
               <span className="block text-[clamp(4.5rem,11vw,8.5rem)] font-medium uppercase tracking-[-0.035em]">Coven</span>
-              <span className="mt-4 block text-[clamp(4.5rem,11vw,8.5rem)] font-medium uppercase tracking-[-0.035em] text-[#ff803c]">Bogotá</span>
+              <span className="mt-4 block text-[clamp(4.5rem,11vw,8.5rem)] font-medium uppercase tracking-[-0.035em] text-primary">Bogotá</span>
             </h1>
             <p className="mt-8 max-w-2xl text-2xl leading-relaxed text-foreground/70 italic sm:text-[2rem]">
               El velo es delgado: ponemos un plato de más y escuchamos a las ancestras.
