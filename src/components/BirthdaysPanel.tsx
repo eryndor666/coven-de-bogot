@@ -16,7 +16,8 @@ export function BirthdaysPanel({ fullName }: { fullName: string }) {
   const loadBirthdays = useServerFn(getCommunityBirthdays);
   const saveBirthday = useServerFn(saveCommunityBirthday);
   const [birthdays, setBirthdays] = useState<CommunityBirthdayView[]>([]);
-  const [birthday, setBirthday] = useState("");
+  const [birthdayMonth, setBirthdayMonth] = useState("");
+  const [birthdayDay, setBirthdayDay] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
@@ -27,7 +28,8 @@ export function BirthdaysPanel({ fullName }: { fullName: string }) {
       if (!active) return;
       setBirthdays(result.birthdays);
       if (result.ownBirthday) {
-        setBirthday(`2000-${String(result.ownBirthday.month).padStart(2, "0")}-${String(result.ownBirthday.day).padStart(2, "0")}`);
+        setBirthdayMonth(String(result.ownBirthday.month));
+        setBirthdayDay(String(result.ownBirthday.day));
       }
     }).catch(() => {
       if (active) setNotice("No pudimos cargar los cumpleaños. Inténtalo de nuevo.");
@@ -48,11 +50,9 @@ export function BirthdaysPanel({ fullName }: { fullName: string }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!birthday || saving) return;
-    const parts = birthday.split("-").map(Number);
-    const month = parts[1];
-    const day = parts[2];
-    if (!month || !day) return;
+    const month = Number(birthdayMonth);
+    const day = Number(birthdayDay);
+    if (!month || !day || saving) return;
     setSaving(true);
     setNotice("");
     try {
@@ -81,11 +81,21 @@ export function BirthdaysPanel({ fullName }: { fullName: string }) {
             <h3 className="font-display text-lg text-foreground">Comparte tu cumpleaños</h3>
           </div>
           <p className="text-sm text-muted-foreground">{fullName}, añade tu día y mes para que el coven pueda celebrarte. No solicitamos el año de nacimiento.</p>
-          <label htmlFor="community-birthday" className="block text-sm text-foreground">Día y mes</label>
-          <Input id="community-birthday" type="date" value={birthday} onChange={(event) => setBirthday(event.target.value)} required />
-          <Button type="submit" disabled={!birthday || saving} className="w-full font-display uppercase tracking-wider">
-            <Save aria-hidden="true" /> {saving ? "Guardando..." : "Guardar cumpleaños"}
-          </Button>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <label htmlFor="community-birthday-day" className="block text-sm text-foreground">Día</label>
+              <Input id="community-birthday-day" type="number" min={1} max={31} placeholder="Día" value={birthdayDay} onChange={(event) => setBirthdayDay(event.target.value)} required />
+            </div>
+            <div className="space-y-2">
+              <label htmlFor="community-birthday-month" className="block text-sm text-foreground">Mes</label>
+              <select id="community-birthday-month" className="h-10 w-full border border-input bg-background px-3 text-sm text-foreground" value={birthdayMonth} onChange={(event) => setBirthdayMonth(event.target.value)} required>
+                <option value="">Selecciona</option>
+                {MONTHS.map((month, index) => <option key={month} value={index + 1}>{month}</option>)}
+              </select>
+            </div>
+          </div>
+          <Button type="submit" disabled={!birthdayMonth || !birthdayDay || saving} className="w-full font-display uppercase tracking-wider">
+            <Save aria-hidden="true" /> {saving ? "Guardando..." : "Guardar cumpleaños"}          </Button>
           {notice ? <p role="status" className="text-sm text-muted-foreground">{notice}</p> : null}
         </form>
         <section className="border border-border bg-card/50 p-6">
