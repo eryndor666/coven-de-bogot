@@ -12,6 +12,12 @@ create table if not exists public.community_profiles (
     check ((birthday_month is null) = (birthday_day is null))
 );
 
+create table if not exists public.page_admins (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+-- Grant administrator access by inserting the corresponding auth.users.id.
 create table if not exists public.contact_requests (
   id uuid primary key default gen_random_uuid(),
   reason text not null check (reason in ('unirse', 'ritual', 'servicio', 'otra')),
@@ -102,15 +108,19 @@ from auth.users
 on conflict (user_id) do nothing;
 
 alter table public.community_profiles enable row level security;
+alter table public.page_admins enable row level security;
 alter table public.contact_requests enable row level security;
 alter table public.community_posts enable row level security;
 alter table public.community_comments enable row level security;
 
 revoke all on public.community_profiles from anon, authenticated;
+revoke all on public.page_admins from anon, authenticated;
 revoke all on public.contact_requests from anon, authenticated;
 revoke all on public.community_posts from anon, authenticated;
 revoke all on public.community_comments from anon, authenticated;
 grant all on public.community_profiles to service_role;
+grant all on public.page_admins to service_role;
+grant select on public.page_admins to authenticated;
 grant all on public.contact_requests to service_role;
 grant all on public.community_posts to service_role;
 grant all on public.community_comments to service_role;
@@ -118,6 +128,11 @@ grant select on public.community_profiles to authenticated;
 grant select, insert, delete on public.community_posts to authenticated;
 grant update (title, body) on public.community_posts to authenticated;
 grant select, insert, delete on public.community_comments to authenticated;
+
+drop policy if exists "Admins can read their own membership" on public.page_admins;
+create policy "Admins can read their own membership"
+  on public.page_admins for select to authenticated
+  using (user_id = (select auth.uid()));
 
 drop policy if exists "Members can read their own profile" on public.community_profiles;
 create policy "Members can read their own profile"
