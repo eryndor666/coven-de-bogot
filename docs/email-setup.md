@@ -7,7 +7,8 @@ Las notificaciones de aprobación y rechazo usan Resend desde el servidor. Antes
 3. En Cloudflare Pages, abre el proyecto `covenbogota` y agrega estas variables como **secrets/environment variables** para Production (y Preview si corresponde):
    - `RESEND_API_KEY`: la API Key privada de Resend.
    - `RESEND_FROM_EMAIL`: remitente verificado, por ejemplo `Coven Bogotá <comunidad@tu-dominio-verificado>`.
-4. Vuelve a desplegar el proyecto.
+4. En Supabase Dashboard → Authentication → Providers → Email, activa **Confirm email** para que la confirmación sea obligatoria.
+5. Vuelve a desplegar el proyecto.
 
 No pongas la API Key en el repositorio ni en variables `VITE_*`.
 
