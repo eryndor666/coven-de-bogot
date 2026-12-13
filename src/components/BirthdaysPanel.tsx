@@ -95,7 +95,8 @@ export function BirthdaysPanel({ fullName }: { fullName: string }) {
             </div>
           </div>
           <Button type="submit" disabled={!birthdayMonth || !birthdayDay || saving} className="w-full font-display uppercase tracking-wider">
-            <Save aria-hidden="true" /> {saving ? "Guardando..." : "Guardar cumpleaños"}          </Button>
+            <Save aria-hidden="true" /> {saving ? "Guardando..." : "Guardar cumpleaños"}
+          </Button>
           {notice ? <p role="status" className="text-sm text-muted-foreground">{notice}</p> : null}
         </form>
         <section className="border border-border bg-card/50 p-6">
