@@ -34,6 +34,19 @@ export const memberStatusInputSchema = z.object({
   status: z.enum(["approved", "rejected"]),
 });
 
+export const adminNoteInputSchema = z.object({
+  userId: z.uuid(),
+  note: z.string().trim().min(1).max(2000),
+});
+
+export type CommunityAdminNote = {
+  id: string;
+  member_user_id: string;
+  author_email: string;
+  note: string;
+  created_at: string;
+};
+
 export type CommunityProfile = {
   user_id: string;
   email: string;
@@ -76,7 +89,7 @@ export type CommunityAccess = {
   isAdmin: boolean;
 };
 
-export type AdminMemberView = Omit<CommunityProfile, "birthday_month" | "birthday_day"> & { isAdmin: boolean };
+export type AdminMemberView = Omit<CommunityProfile, "birthday_month" | "birthday_day"> & { isAdmin: boolean; emailConfirmed: boolean; notes: CommunityAdminNote[] };
 
 
 export const birthdayInputSchema = z.object({ month: z.number().int().min(1).max(12), day: z.number().int().min(1).max(31), visibility: z.enum(["private", "community"]) }).refine(({ month, day }) => day <= new Date(Date.UTC(2024, month, 0)).getUTCDate(), { message: "La fecha de cumpleaños no es válida." });

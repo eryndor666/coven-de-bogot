@@ -5,12 +5,14 @@ import {
   commentSchema,
   birthdayInputSchema,
   memberStatusInputSchema,
+  adminNoteInputSchema,
   postIdSchema,
   postSchema,
   type CommunityCommentView,
   type CommunityPostView,
   type CommunityBirthdayView,
 } from "./community";
+import { sendCommunityDecisionEmail } from "./community-email.server";
 import {
   getCommunityAdminClient,
   getCommunityProfile,
@@ -211,15 +213,38 @@ export const getCommunityAdminDashboard = createServerFn({ method: "GET" })
     }
 
     const db = getCommunityAdminClient();
-    const [{ data: members, error: membersError }, { data: posts, error: postsError }] =
-      await Promise.all([
-        db.from("community_profiles").select("*").order("created_at", { ascending: false }),
-        db.from("community_posts").select("*").order("created_at", { ascending: false }).limit(100),
-      ]);
+    const [
+      { data: members, error: membersError },
+      { data: posts, error: postsError },
+      { data: notes, error: notesError },
+    ] = await Promise.all([
+      db.from("community_profiles").select("*").order("created_at", { ascending: false }),
+      db.from("community_posts").select("*").order("created_at", { ascending: false }).limit(100),
+      db.from("community_admin_notes").select("*").order("created_at", { ascending: true }),
+    ]);
 
     if (membersError) reportDatabaseError("community member list", membersError);
     if (postsError) reportDatabaseError("community moderation list", postsError);
+    if (notesError) reportDatabaseError("community admin notes lookup", notesError);
 
+    const notesByMember = new Map<string, typeof notes>();
+    for (const note of notes ?? []) {
+      const memberNotes = notesByMember.get(note.member_user_id) ?? [];
+      memberNotes.push(note);
+      notesByMember.set(note.member_user_id, memberNotes);
+    }
+
+    const memberViews = await Promise.all((members ?? []).map(async (member) => {
+      const { data: authResult, error: authError } = await db.auth.admin.getUserById(member.user_id);
+      if (authError) reportDatabaseError("community email confirmation lookup", authError);
+      return {
+    const ordinaryMembers = await Promise.all(
+      (members ?? []).map(async (member) => {
+        const { data: account, error: accountError } = await db.auth.admin.getUserById(member.user_id);
+        if (accountError) reportDatabaseError("community account role lookup", accountError);
+        return isCommunityAdmin(account.user.email) ? null : member;
+      }),
+    );
     const { data: adminRows, error: adminsError } = await db.from("page_admins").select("user_id");
     if (adminsError) reportDatabaseError("community administrator list", adminsError);
     const adminIds = new Set((adminRows ?? []).map((admin) => admin.user_id));
@@ -233,6 +258,14 @@ export const getCommunityAdminDashboard = createServerFn({ method: "GET" })
         application_message: member.application_message,
         status: member.status,
         created_at: member.created_at,
+        isAdmin: isCommunityAdmin(member.email),
+        emailConfirmed: Boolean(authResult.user.email_confirmed_at),
+        notes: notesByMember.get(member.user_id) ?? [],
+      };
+    }));
+
+    return {
+      members: memberViews,
         isAdmin: false,
       })),
       posts: (posts ?? []).map((post) => ({
@@ -254,6 +287,7 @@ export const setCommunityMemberStatus = createServerFn({ method: "POST" })
     const db = getCommunityAdminClient();
     const { data: member, error: lookupError } = await db
       .from("community_profiles")
+      .select("email, full_name")
       .select("user_id")
       .eq("user_id", data.userId)
       .maybeSingle();
@@ -264,12 +298,42 @@ export const setCommunityMemberStatus = createServerFn({ method: "POST" })
       throw new Error("No puedes cambiar el estado de otra cuenta administradora.");
     }
 
+    const { data: authResult, error: authError } = await db.auth.admin.getUserById(data.userId);
+    if (authError) reportDatabaseError("community applicant auth lookup", authError);
+    if (data.status === "approved" && !authResult.user.email_confirmed_at) {
+      throw new Error("Esta persona debe confirmar su correo antes de que puedas aprobar la solicitud.");
+    }
+
     const { error } = await db
       .from("community_profiles")
       .update({ status: data.status })
       .eq("user_id", data.userId);
 
     if (error) reportDatabaseError("community member status update", error);
+    const notificationSent = await sendCommunityDecisionEmail({
+      email: member.email,
+      fullName: member.full_name,
+      status: data.status,
+    });
+    return { ok: true, notificationSent };
+  });
+
+export const saveCommunityAdminNote = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(adminNoteInputSchema)
+  .handler(async ({ data, context }) => {
+    const authorEmail = context.claims["email"];
+    if (!isCommunityAdmin(authorEmail)) {
+      throw new Error("No tienes permisos de administración.");
+    }
+    const { error } = await getCommunityAdminClient()
+      .from("community_admin_notes")
+      .insert({
+        member_user_id: data.userId,
+        author_email: typeof authorEmail === "string" ? authorEmail : "Administración",
+        note: data.note,
+      });
+    if (error) reportDatabaseError("community admin note insert", error);
     return { ok: true };
   });
 
