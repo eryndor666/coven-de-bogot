@@ -123,6 +123,14 @@ function Index() {
               </a>
             ))}
           </nav>
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="shrink-0 font-display uppercase tracking-wider"
+          >
+            <a href="/comunidad">Comunidad</a>
+          </Button>
         </div>
       </header>
 
