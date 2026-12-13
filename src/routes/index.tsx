@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Eye, Flame, Leaf, Moon, Snowflake, Sparkles, Sun } from "lucide-react";
-import heroNoche from "@/assets/hero-noche.jpg";
 import { MoonDisc } from "@/components/MoonDisc";
 import { RequestForm } from "@/components/RequestForm";
 import { Button } from "@/components/ui/button";
@@ -135,28 +134,20 @@ function Index() {
       </header>
 
       <main>
-        <section id="inicio" className="relative isolate flex min-h-[min(92svh,54rem)] items-center justify-center overflow-hidden px-5 py-32">
-          <img
-            src={heroNoche}
-            alt=""
-            fetchPriority="high"
-            width={1672}
-            height={941}
-            className="absolute inset-0 -z-20 size-full object-cover"
-          />
-          <div className="absolute inset-0 -z-10 bg-primary opacity-25 mix-blend-color" />
-          <div className="absolute inset-0 -z-10 bg-linear-to-b from-background/40 via-background/15 to-background" />
-          <div className="mx-auto max-w-3xl text-center">
-            <p className="font-display text-sm uppercase tracking-[0.5em] text-primary">
-              Aquelarre de brujas y brujos
+        <section id="inicio" className="hero-background relative isolate flex min-h-[min(92svh,54rem)] items-center overflow-hidden px-5 py-28 sm:px-10 lg:px-[6.5vw]">
+          <div aria-hidden="true" className="hero-stars absolute inset-0 z-0" />
+          <div className="relative z-10 mx-auto w-full max-w-6xl">
+            <p className="max-w-xl font-display text-xs uppercase leading-loose tracking-[0.48em] text-[#f28a4b] sm:text-base">
+              Aquelarre · 2.640 metros más cerca de las estrellas
             </p>
-            <h1 className="mt-6 text-5xl font-semibold text-foreground sm:text-7xl md:text-8xl">
-              Coven Bogotá
+            <h1 className="font-hero mt-6 leading-[0.82] text-[#f3eddf]">
+              <span className="block text-[clamp(4.5rem,11vw,8.5rem)] font-medium uppercase tracking-[-0.035em]">Coven</span>
+              <span className="mt-4 block text-[clamp(4.5rem,11vw,8.5rem)] font-medium uppercase tracking-[-0.035em] text-[#ff803c]">Bogotá</span>
             </h1>
-            <p className="mx-auto mt-6 max-w-xl text-xl text-foreground/85 italic sm:text-2xl">
-              Bajo la luna de la sabana y al abrigo de los cerros, nos reunimos a hacer magia.
+            <p className="mt-8 max-w-2xl text-2xl leading-relaxed text-foreground/70 italic sm:text-[2rem]">
+              El velo es delgado: ponemos un plato de más y escuchamos a las ancestras.
             </p>
-            <div className="mt-10 flex flex-wrap justify-center gap-4">
+            <div className="mt-9 flex flex-wrap gap-4">
               <Button asChild size="lg" className="h-12 font-display tracking-widest uppercase shadow-glow">
                 <a href="#unirse">Quiero unirme</a>
               </Button>
