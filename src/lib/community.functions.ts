@@ -29,7 +29,7 @@ export const getCommunityAccess = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const email = await getAuthenticatedCommunityEmail(context.userId);
     const profile = await getCommunityProfile(context.userId);
-    const isAdmin = isCommunityAdmin(email);
+    const isAdmin = await isCommunityAdmin(context.userId);
 
     if (!profile && !isAdmin) {
       throw new Error("No encontramos tu perfil. Contacta a la administración.");
@@ -206,7 +206,7 @@ export const deleteCommunityComment = createServerFn({ method: "POST" })
 export const getCommunityAdminDashboard = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    if (!isCommunityAdmin(await getAuthenticatedCommunityEmail(context.userId))) {
+    if (!(await isCommunityAdmin(context.userId))) {
       throw new Error("No tienes permisos de administración.");
     }
 
@@ -220,17 +220,13 @@ export const getCommunityAdminDashboard = createServerFn({ method: "GET" })
     if (membersError) reportDatabaseError("community member list", membersError);
     if (postsError) reportDatabaseError("community moderation list", postsError);
 
-    const ordinaryMembers = await Promise.all(
-      (members ?? []).map(async (member) => {
-        const { data: account, error: accountError } = await db.auth.admin.getUserById(member.user_id);
-        if (accountError) reportDatabaseError("community account role lookup", accountError);
-        return isCommunityAdmin(account.user.email) ? null : member;
-      }),
-    );
+    const { data: adminRows, error: adminsError } = await db.from("page_admins").select("user_id");
+    if (adminsError) reportDatabaseError("community administrator list", adminsError);
+    const adminIds = new Set((adminRows ?? []).map((admin) => admin.user_id));
 
     return {
       // Administrative accounts are not membership applications or ordinary members.
-      members: ordinaryMembers.filter((member) => member !== null).map((member) => ({
+      members: (members ?? []).filter((member) => !adminIds.has(member.user_id)).map((member) => ({
         user_id: member.user_id,
         email: member.email,
         full_name: member.full_name,
@@ -251,7 +247,7 @@ export const setCommunityMemberStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator(memberStatusInputSchema)
   .handler(async ({ data, context }) => {
-    if (!isCommunityAdmin(context.claims["email"])) {
+    if (!(await isCommunityAdmin(context.userId))) {
       throw new Error("No tienes permisos de administración.");
     }
 
@@ -264,9 +260,7 @@ export const setCommunityMemberStatus = createServerFn({ method: "POST" })
 
     if (lookupError) reportDatabaseError("community member lookup", lookupError);
     if (!member) throw new Error("La solicitud ya no existe.");
-    const { data: authMember, error: authLookupError } = await db.auth.admin.getUserById(data.userId);
-    if (authLookupError) reportDatabaseError("community account lookup", authLookupError);
-    if (isCommunityAdmin(authMember.user.email)) {
+    if (await isCommunityAdmin(data.userId)) {
       throw new Error("No puedes cambiar el estado de otra cuenta administradora.");
     }
 
@@ -300,7 +294,7 @@ export const getCommunityBirthdays = createServerFn({ method: "GET" })
         console.error("birthday visibility lookup failed", authError.message);
         return null;
       }
-      const isAdmin = isCommunityAdmin(authResult.user.email);
+      const isAdmin = await isCommunityAdmin(person.user_id);
       const isApprovedMember = person.status === "approved";
       return (isAdmin || isApprovedMember) &&
         authResult.user.user_metadata?.birthday_visibility === "community"
