@@ -220,7 +220,12 @@ export const getCommunityAdminDashboard = createServerFn({ method: "GET" })
 
     return {
       members: (members ?? []).map((member) => ({
-        ...member,
+        user_id: member.user_id,
+        email: member.email,
+        full_name: member.full_name,
+        application_message: member.application_message,
+        status: member.status,
+        created_at: member.created_at,
         isAdmin: isCommunityAdmin(member.email),
       })),
       posts: (posts ?? []).map((post) => ({
@@ -265,7 +270,8 @@ export const getCommunityBirthdays = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await requireCommunityMember(context.userId, context.claims["email"]);
-    const { data, error } = await getCommunityAdminClient()
+    const db = getCommunityAdminClient();
+    const { data, error } = await db
       .from("community_profiles")
       .select("user_id, full_name, birthday_month, birthday_day")
       .eq("status", "approved")
@@ -274,16 +280,34 @@ export const getCommunityBirthdays = createServerFn({ method: "GET" })
       .order("birthday_month", { ascending: true })
       .order("birthday_day", { ascending: true });
     if (error) reportDatabaseError("community birthdays lookup", error);
-    const { data: ownProfile, error: ownError } = await getCommunityAdminClient()
+
+    // Sharing is opt-in. Existing dates without an explicit preference remain private.
+    const visibleBirthdays = await Promise.all((data ?? []).map(async (person) => {
+      const { data: authResult, error: authError } = await db.auth.admin.getUserById(person.user_id);
+      if (authError) {
+        console.error("birthday visibility lookup failed", authError.message);
+        return null;
+      }
+      return authResult.user.user_metadata?.birthday_visibility === "community"
+        ? person as CommunityBirthdayView
+        : null;
+    }));
+    const { data: ownProfile, error: ownError } = await db
       .from("community_profiles")
       .select("birthday_month, birthday_day")
       .eq("user_id", context.userId)
       .maybeSingle();
     if (ownError) reportDatabaseError("own birthday lookup", ownError);
+    const { data: ownAuth, error: ownAuthError } = await db.auth.admin.getUserById(context.userId);
+    if (ownAuthError) reportDatabaseError("own birthday privacy lookup", ownAuthError);
+    const ownVisibility = ownAuth.user.user_metadata?.birthday_visibility === "community"
+      ? "community"
+      : "private";
+
     return {
-      birthdays: (data ?? []) as CommunityBirthdayView[],
+      birthdays: visibleBirthdays.filter((person): person is CommunityBirthdayView => person !== null),
       ownBirthday: ownProfile?.birthday_month && ownProfile.birthday_day
-        ? { month: ownProfile.birthday_month, day: ownProfile.birthday_day }
+        ? { month: ownProfile.birthday_month, day: ownProfile.birthday_day, visibility: ownVisibility as "private" | "community" }
         : null,
     };
   });
@@ -293,7 +317,17 @@ export const saveCommunityBirthday = createServerFn({ method: "POST" })
   .validator(birthdayInputSchema)
   .handler(async ({ data, context }) => {
     await requireCommunityMember(context.userId, context.claims["email"]);
-    const { error } = await getCommunityAdminClient()
+    const db = getCommunityAdminClient();
+    const { data: currentUser, error: currentUserError } = await db.auth.admin.getUserById(context.userId);
+    if (currentUserError) reportDatabaseError("birthday privacy lookup", currentUserError);
+    const { error: visibilityError } = await db.auth.admin.updateUserById(context.userId, {
+      user_metadata: {
+        ...(currentUser.user.user_metadata ?? {}),
+        birthday_visibility: data.visibility,
+      },
+    });
+    if (visibilityError) reportDatabaseError("birthday privacy update", visibilityError);
+    const { error } = await db
       .from("community_profiles")
       .update({ birthday_month: data.month, birthday_day: data.day })
       .eq("user_id", context.userId);
