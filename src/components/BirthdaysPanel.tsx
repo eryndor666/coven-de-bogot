@@ -75,7 +75,7 @@ export function BirthdaysPanel({ fullName }: { fullName: string }) {
       <div>
         <p className="ornament font-display text-xs uppercase tracking-[0.3em]">Nuestro pequeño aquelarre</p>
         <h2 className="mt-4 text-3xl text-foreground sm:text-4xl">Calendario de cumpleaños</h2>
-        <p className="mt-3 max-w-2xl text-muted-foreground">Celebremos las vueltas al sol de quienes forman parte del círculo. Este calendario solo está disponible para miembros aprobados.</p>
+        <p className="mt-3 max-w-2xl text-muted-foreground">Celebremos las vueltas al sol de quienes forman parte del círculo. Solo verás las fechas que cada integrante haya decidido compartir; el calendario está reservado para miembros aprobados.</p>
       </div>
       <div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
         <form onSubmit={submit} className="h-fit space-y-4 border border-border bg-card/70 p-6">
