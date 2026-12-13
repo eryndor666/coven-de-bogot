@@ -17,6 +17,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
 import { BirthdaysPanel } from "@/components/BirthdaysPanel";
+import { AdminEventsPanel, CommunityEventsPanel } from "@/components/EventsPanels";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -52,7 +53,7 @@ type AdminPost = {
 };
 
 type AdminDashboard = { members: AdminMemberView[]; posts: AdminPost[] };
-type View = "community" | "birthdays" | "admin";
+type View = "community" | "birthdays" | "events" | "admin";
 type AccessMode = "login" | "signup";
 
 function errorText(error: unknown) {
@@ -421,7 +422,7 @@ export function CommunityApp() {
                 {access.isAdmin ? "Administración del círculo" : "El círculo interior"}
               </p>
               <h1 className="mt-4 text-3xl text-foreground sm:text-5xl">
-                {view === "admin" ? "Cuidar la comunidad" : `Bienvenida, ${access.fullName}`}
+                {view === "admin" ? "Cuidar la comunidad" : view === "events" ? "Encuentros del coven" : `Bienvenida, ${access.fullName}`}
               </h1>
               <p className="mt-3 text-muted-foreground">
                 {view === "admin"
