@@ -430,8 +430,7 @@ export function CommunityApp() {
               </p>
             </div>
 
-            {access.isAdmin ? (
-              <div className="mb-7 flex flex-wrap gap-2 border-b border-border pb-4">
+                          <div className="mb-7 flex flex-wrap gap-2 border-b border-border pb-4">
                 <TabButton active={view === "community"} onClick={() => setView("community")}>
                   <MessageCircle aria-hidden="true" />
                   Comunidad
@@ -440,12 +439,13 @@ export function CommunityApp() {
                   <Moon aria-hidden="true" />
                   Cumpleaños
                 </TabButton>
-                <TabButton active={view === "admin"} onClick={() => setView("admin")}>
-                  <ShieldCheck aria-hidden="true" />
-                  Administración
-                </TabButton>
+                {access.isAdmin ? (
+                  <TabButton active={view === "admin"} onClick={() => setView("admin")}>
+                    <ShieldCheck aria-hidden="true" />
+                    Administración
+                  </TabButton>
+                ) : null}
               </div>
-            ) : null}
 
             {view === "birthdays" ? (
               <BirthdaysPanel fullName={access.fullName} />
