@@ -30,6 +30,12 @@ type CommunityDatabase = {
         Update: Partial<Omit<CommunityComment, "id" | "author_id" | "post_id" | "created_at">>;
         Relationships: [];
       };
+      community_admin_notes: {
+        Row: { id: string; member_user_id: string; author_email: string; note: string; created_at: string };
+        Insert: { id?: string; member_user_id: string; author_email: string; note: string; created_at?: string };
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
