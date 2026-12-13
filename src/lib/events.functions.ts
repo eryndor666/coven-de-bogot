@@ -120,3 +120,14 @@ export const submitEventRegistration = createServerFn({ method: "POST" })
     if (error) fail("event registration", error);
     return { ok: true };
   });
+
+const eventStatusSchema = z.object({ eventId: z.uuid(), status: z.enum(["draft", "published", "cancelled"]) });
+export const updateCommunityEventStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth]).validator(eventStatusSchema)
+  .handler(async ({ data, context }) => {
+    if (!(await isCommunityAdmin(context.userId))) throw new Error("No tienes permisos de administración.");
+    const { error } = await getCommunityAdminClient().from("community_events")
+      .update({ status: data.status, updated_at: new Date().toISOString() }).eq("id", data.eventId);
+    if (error) fail("event status update", error);
+    return { ok: true };
+  });
