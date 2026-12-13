@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { postSchema, signupSchema } from "@/lib/community";
-import { isCommunityAdmin } from "@/lib/community.server";
+import { birthdayInputSchema, postSchema, signupSchema } from "@/lib/community";
 
 describe("community input validation", () => {
   it("allows a registration without an invitation but requires an application message", () => {
@@ -30,16 +29,9 @@ describe("community input validation", () => {
     expect(postSchema.safeParse({ title: "No", body: "" }).success).toBe(false);
   });
 
-  it("supports adding a fifth administrator to the configured allowlist", () => {
-    const original = process.env["COMMUNITY_ADMIN_EMAILS"];
-    process.env["COMMUNITY_ADMIN_EMAILS"] =
-      "admin1@example.com, admin2@example.com, admin3@example.com, admin4@example.com, dacortesprensa@gmail.com";
-
-    try {
-      expect(isCommunityAdmin("dacortesprensa@gmail.com")).toBe(true);
-    } finally {
-      if (original === undefined) delete process.env["COMMUNITY_ADMIN_EMAILS"];
-      else process.env["COMMUNITY_ADMIN_EMAILS"] = original;
-    }
+  it("validates birthday dates and visibility", () => {
+    expect(birthdayInputSchema.safeParse({ month: 2, day: 29, visibility: "community" }).success).toBe(true);
+    expect(birthdayInputSchema.safeParse({ month: 2, day: 30, visibility: "private" }).success).toBe(false);
+    expect(birthdayInputSchema.safeParse({ month: 13, day: 1, visibility: "private" }).success).toBe(false);
   });
 });

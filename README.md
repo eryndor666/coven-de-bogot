@@ -26,11 +26,12 @@ npm run dev
 ## Community setup with your own Supabase project
 
 The community uses its own Supabase Auth and database. Create a Supabase project, then run
-`supabase/community-schema.sql` in that project's SQL Editor. This creates pending member
-applications, private posts and comments, and row-level security policies. Existing Lovable
-accounts and data are not copied; members must register again.
+`supabase/community-schema.sql` in that project's SQL Editor. This creates member profiles,
+private posts and comments, the `page_admins` authorization table, and row-level security policies.
+Existing Lovable accounts and data are not copied; members must register again. To grant the first
+administrator, insert that account's UUID from `auth.users` into `public.page_admins` in the SQL Editor.
 
-Configure these values locally and in Cloudflare Pages/Workers:
+Configure these values locally and in the Cloudflare Pages project:
 
 | Variable                        | Use                                                                     |
 | ------------------------------- | ----------------------------------------------------------------------- |
@@ -39,11 +40,10 @@ Configure these values locally and in Cloudflare Pages/Workers:
 | `SUPABASE_URL`                  | Same project URL, used by server functions                              |
 | `SUPABASE_PUBLISHABLE_KEY`      | Same publishable key, used to validate signed-in sessions               |
 | `SUPABASE_SERVICE_ROLE_KEY`     | Server-only Supabase service role key; never prefix it with `VITE_`     |
-| `COMMUNITY_ADMIN_EMAILS`        | One or more distinct administrator emails, comma-separated; server-only |
 | `LOVABLE_API_KEY`               | Keeps email notifications enabled for the existing contact form         |
 
-Set the `VITE_` variables in Cloudflare's build environment and the server variables in the
-Worker's runtime environment. Mark `SUPABASE_SERVICE_ROLE_KEY` as a secret. After saving the
-configuration, redeploy the Worker. In Supabase Auth URL Configuration, add the production site
-URL to the allowed redirect URLs. Keep email confirmation enabled so applicants verify their
-address before the administration reviews access.
+Set the `VITE_` variables in Cloudflare Pages build environment and the remaining Supabase
+variables in Pages Functions runtime environment. Mark `SUPABASE_SERVICE_ROLE_KEY` as a secret
+and never expose it to browser code. After saving configuration, redeploy the Pages project. In
+Supabase Auth URL Configuration, add the production site URL to allowed redirect URLs. Keep email
+confirmation enabled so applicants verify their address before the administration reviews access.

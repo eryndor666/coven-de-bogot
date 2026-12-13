@@ -1,5 +1,4 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { z } from "zod";
 import type { CommunityComment, CommunityPost, CommunityProfile } from "./community";
 
 type CommunityDatabase = {
@@ -33,6 +32,9 @@ type CommunityDatabase = {
       community_admin_notes: {
         Row: { id: string; member_user_id: string; author_email: string; note: string; created_at: string };
         Insert: { id?: string; member_user_id: string; author_email: string; note: string; created_at?: string };
+      page_admins: {
+        Row: { user_id: string; created_at: string };
+        Insert: { user_id: string; created_at?: string };
         Update: never;
         Relationships: [];
       };
@@ -67,28 +69,19 @@ export function getCommunityAdminClient() {
   return adminClient;
 }
 
-export function isCommunityAdmin(email: unknown) {
-  const configured = process.env["COMMUNITY_ADMIN_EMAILS"];
-  if (!configured) {
-    throw new Error("Community administrator emails are not configured.");
+export async function isCommunityAdmin(userId: string) {
+  const { data, error } = await getCommunityAdminClient()
+    .from("page_admins")
+    .select("user_id")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (error) {
+    console.error("community administrator lookup failed", error.message);
+    throw new Error("No pudimos verificar tus permisos de administración.");
   }
 
-  if (typeof email !== "string") return false;
-
-  const admins = configured
-    .split(",")
-    .map((value) => value.trim().toLowerCase())
-    .filter(Boolean);
-
-  if (
-    admins.length === 0 ||
-    new Set(admins).size !== admins.length ||
-    admins.some((admin) => !z.email().safeParse(admin).success)
-  ) {
-    throw new Error("Configure one or more distinct, valid community administrator emails.");
-  }
-
-  return admins.includes(email.trim().toLowerCase());
+  return Boolean(data);
 }
 
 export async function getCommunityProfile(userId: string) {
@@ -106,15 +99,28 @@ export async function getCommunityProfile(userId: string) {
   return data;
 }
 
-export async function requireCommunityMember(userId: string, email: unknown) {
-  const admin = isCommunityAdmin(email);
+export async function getAuthenticatedCommunityEmail(userId: string) {
+  const { data, error } = await getCommunityAdminClient().auth.admin.getUserById(userId);
+
+  if (error) {
+    console.error("community authenticated account lookup failed", error.message);
+    throw new Error("No pudimos verificar tu cuenta. Inicia sesión nuevamente.");
+  }
+
+  return data.user.email ?? null;
+}
+
+export async function requireCommunityMember(userId: string, _email?: unknown) {
+  // Supabase page_admins is the canonical source of administrative permissions.
+  const admin = await isCommunityAdmin(userId);
   const profile = await getCommunityProfile(userId);
 
-  if (!profile) {
+  // Administrators may access the community even if their profile row has not been provisioned.
+  if (!profile && !admin) {
     throw new Error("No encontramos tu perfil. Contacta a la administración.");
   }
 
-  if (!admin && profile.status !== "approved") {
+  if (!admin && profile?.status !== "approved") {
     throw new Error("Tu acceso a la comunidad aún no ha sido aprobado.");
   }
 
