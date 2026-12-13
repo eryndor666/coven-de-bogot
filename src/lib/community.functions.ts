@@ -276,7 +276,7 @@ export const getCommunityBirthdays = createServerFn({ method: "GET" })
     const db = getCommunityAdminClient();
     const { data, error } = await db
       .from("community_profiles")
-      .select("user_id, email, status, full_name, birthday_month, birthday_day")
+      .select("user_id, status, full_name, birthday_month, birthday_day")
       .not("birthday_month", "is", null)
       .not("birthday_day", "is", null)
       .order("birthday_month", { ascending: true })
