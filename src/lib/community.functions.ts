@@ -35,7 +35,7 @@ export const getCommunityAccess = createServerFn({ method: "GET" })
 
     return {
       userId: context.userId,
-      email: profile.email,
+      email: typeof email === "string" ? email : profile.email,
       fullName: profile.full_name,
       status: profile.status,
       isAdmin: isCommunityAdmin(email),
@@ -219,15 +219,18 @@ export const getCommunityAdminDashboard = createServerFn({ method: "GET" })
     if (postsError) reportDatabaseError("community moderation list", postsError);
 
     return {
-      members: (members ?? []).map((member) => ({
-        user_id: member.user_id,
-        email: member.email,
-        full_name: member.full_name,
-        application_message: member.application_message,
-        status: member.status,
-        created_at: member.created_at,
-        isAdmin: isCommunityAdmin(member.email),
-      })),
+      // Administrative accounts are not membership applications or ordinary members.
+      members: (members ?? [])
+        .filter((member) => !isCommunityAdmin(member.email))
+        .map((member) => ({
+          user_id: member.user_id,
+          email: member.email,
+          full_name: member.full_name,
+          application_message: member.application_message,
+          status: member.status,
+          created_at: member.created_at,
+          isAdmin: false,
+        })),
       posts: (posts ?? []).map((post) => ({
         ...post,
         author_name:
@@ -273,8 +276,7 @@ export const getCommunityBirthdays = createServerFn({ method: "GET" })
     const db = getCommunityAdminClient();
     const { data, error } = await db
       .from("community_profiles")
-      .select("user_id, full_name, birthday_month, birthday_day")
-      .eq("status", "approved")
+      .select("user_id, email, status, full_name, birthday_month, birthday_day")
       .not("birthday_month", "is", null)
       .not("birthday_day", "is", null)
       .order("birthday_month", { ascending: true })
@@ -288,8 +290,16 @@ export const getCommunityBirthdays = createServerFn({ method: "GET" })
         console.error("birthday visibility lookup failed", authError.message);
         return null;
       }
-      return authResult.user.user_metadata?.birthday_visibility === "community"
-        ? person as CommunityBirthdayView
+      const isAdmin = isCommunityAdmin(person.email);
+      const isApprovedMember = person.status === "approved";
+      return (isAdmin || isApprovedMember) &&
+        authResult.user.user_metadata?.birthday_visibility === "community"
+        ? {
+            user_id: person.user_id,
+            full_name: person.full_name,
+            birthday_month: person.birthday_month,
+            birthday_day: person.birthday_day,
+          } as CommunityBirthdayView
         : null;
     }));
     const { data: ownProfile, error: ownError } = await db
