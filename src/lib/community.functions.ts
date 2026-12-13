@@ -218,19 +218,25 @@ export const getCommunityAdminDashboard = createServerFn({ method: "GET" })
     if (membersError) reportDatabaseError("community member list", membersError);
     if (postsError) reportDatabaseError("community moderation list", postsError);
 
+    const ordinaryMembers = await Promise.all(
+      (members ?? []).map(async (member) => {
+        const { data: account, error: accountError } = await db.auth.admin.getUserById(member.user_id);
+        if (accountError) reportDatabaseError("community account role lookup", accountError);
+        return isCommunityAdmin(account.user.email) ? null : member;
+      }),
+    );
+
     return {
       // Administrative accounts are not membership applications or ordinary members.
-      members: (members ?? [])
-        .filter((member) => !isCommunityAdmin(member.email))
-        .map((member) => ({
-          user_id: member.user_id,
-          email: member.email,
-          full_name: member.full_name,
-          application_message: member.application_message,
-          status: member.status,
-          created_at: member.created_at,
-          isAdmin: false,
-        })),
+      members: ordinaryMembers.filter((member) => member !== null).map((member) => ({
+        user_id: member.user_id,
+        email: member.email,
+        full_name: member.full_name,
+        application_message: member.application_message,
+        status: member.status,
+        created_at: member.created_at,
+        isAdmin: false,
+      })),
       posts: (posts ?? []).map((post) => ({
         ...post,
         author_name:
