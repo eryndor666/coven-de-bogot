@@ -149,7 +149,8 @@ export function AdminEventsPanel() {
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); if (busy) return;
-    const fd = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const fd = new FormData(form);
     const starts = String(fd.get("startsAt") ?? "");
     const ends = String(fd.get("endsAt") ?? "");
     const deadline = String(fd.get("registrationDeadline") ?? "");
@@ -165,7 +166,7 @@ export function AdminEventsPanel() {
         capacity: capacityValue ? Number(capacityValue) : null,
         registrationDeadline: deadline ? new Date(deadline).toISOString() : "",
       } });
-      e.currentTarget.reset(); setNotice("Evento creado correctamente."); setRefresh((n) => n + 1);
+      form.reset(); setNotice("Evento creado correctamente."); setRefresh((n) => n + 1);
     } catch (error) { setNotice(error instanceof Error ? error.message : "No se pudo crear el evento."); }
     finally { setBusy(false); }
   }
