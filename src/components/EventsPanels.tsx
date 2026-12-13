@@ -1,6 +1,6 @@
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState, type FormEvent } from "react";
-import { CalendarDays, Check, Clock3, MapPin, Send, ShieldCheck, Users, X } from "lucide-react";
+import { CalendarDays, Check, Clock3, MapPin, Send, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
