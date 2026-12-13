@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- The site is dark only: `:root` and `.dark` in src/styles.css hold the same tokens. Why: the owner chose a single dark look, so there is no theme switch.
+- Visitor forms submit through a server function in src/lib/*.functions.ts that stores the row with the admin client and then calls `notifyOwner`. Why: submissions tables have no public policies, and the insert decides the visitor's answer.
+- Zod schemas shared by form and server live in plain src/lib/*.ts files. Why: both sides validate with the same rules.
