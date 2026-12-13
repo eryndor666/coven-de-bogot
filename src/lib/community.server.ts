@@ -67,6 +67,12 @@ type CommunityDatabase = {
         Update: Partial<{ status: "pending" | "approved" | "rejected" }>;
         Relationships: [];
       };
+      event_attendance_responses: {
+        Row: { id: string; event_id: string; user_id: string; attendance: "yes" | "no" | "maybe"; bring_item: string; created_at: string; updated_at: string };
+        Insert: { id?: string; event_id: string; user_id: string; attendance: "yes" | "no" | "maybe"; bring_item?: string; created_at?: string; updated_at?: string };
+        Update: Partial<{ attendance: "yes" | "no" | "maybe"; bring_item: string; updated_at: string }>;
+        Relationships: [];
+      };
       page_admins: {
         Row: { user_id: string; created_at: string };
         Insert: { user_id: string; created_at?: string };
