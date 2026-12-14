@@ -331,3 +331,17 @@
 @keyframes seasonal-sunrise { 0% { transform:translate3d(0,45vh,0) scale(.5); opacity:0; } 25% { opacity:.75; } 80% { opacity:.6; } 100% { transform:translate3d(20px,-35vh,0) scale(1.15); opacity:0; } }
 @keyframes seasonal-leaves { 0% { transform:translate3d(0,-5vh,0) rotate(0); opacity:0; } 18% { opacity:.8; } 100% { transform:translate3d(65px,105vh,0) rotate(420deg); opacity:0; } }
 @media (prefers-reduced-motion: reduce) { .seasonal-particle { animation:none!important; display:none; } .seasonal-birthday-page { transition:none; } }
+
+
+/* Ornate, season-specific birthday profile frame. */
+.seasonal-birthday-card { isolation:isolate; background-image:radial-gradient(ellipse at 50% 0%,color-mix(in oklab,var(--primary) 19%,transparent),transparent 62%),linear-gradient(145deg,color-mix(in oklab,var(--card) 96%,var(--primary) 4%),var(--card)); }
+.seasonal-birthday-card::before { content:""; position:absolute; inset:9px; border:1px solid color-mix(in oklab,var(--primary) 65%,transparent); pointer-events:none; }
+.seasonal-birthday-card::after { content:"✧  ❧  ✧"; position:absolute; inset:auto 0 9px; color:var(--primary); font-size:13px; letter-spacing:1.1em; pointer-events:none; }
+.seasonal-birthday-card--primavera { box-shadow:0 0 55px oklch(0.55 0.12 145 / 18%); }
+.seasonal-birthday-card--verano { box-shadow:0 0 55px oklch(0.7 0.15 80 / 20%); }
+.seasonal-birthday-card--otono { box-shadow:0 0 55px oklch(0.55 0.14 35 / 20%); }
+.seasonal-birthday-card--invierno { box-shadow:0 0 55px oklch(0.62 0.1 245 / 20%); }
+.seasonal-crown { min-height:2.5rem; position:relative; z-index:1; filter:drop-shadow(0 0 8px color-mix(in oklab,var(--primary) 45%,transparent)); }
+.seasonal-crown::before,.seasonal-crown::after { content:""; display:block; width:3.2rem; height:1px; background:linear-gradient(90deg,transparent,var(--primary)); }
+.seasonal-crown::after { transform:scaleX(-1); }
+.seasonal-birthday-card > * { position:relative; z-index:1; }
