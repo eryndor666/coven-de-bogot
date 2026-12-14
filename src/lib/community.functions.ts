@@ -342,50 +342,42 @@ export const getCommunityBirthdays = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     await requireCommunityMember(context.userId, context.claims["email"]);
     const db = getCommunityAdminClient();
-    const { data, error } = await db
-      .from("community_profiles")
-      .select("user_id, status, full_name, birthday_month, birthday_day")
-      .not("birthday_month", "is", null)
-      .not("birthday_day", "is", null)
-      .order("birthday_month", { ascending: true })
-      .order("birthday_day", { ascending: true });
+    const [{ data, error }, { data: adminRows, error: adminError }] = await Promise.all([
+      db
+        .from("community_profiles")
+        .select("user_id, status, full_name, birthday_month, birthday_day")
+        .not("birthday_month", "is", null)
+        .not("birthday_day", "is", null)
+        .order("birthday_month", { ascending: true })
+        .order("birthday_day", { ascending: true }),
+      db.from("page_admins").select("user_id"),
+    ]);
     if (error) reportDatabaseError("community birthdays lookup", error);
+    if (adminError) reportDatabaseError("community birthday administrators lookup", adminError);
 
-    // Sharing is opt-in. Existing dates without an explicit preference remain private.
-    const visibleBirthdays = await Promise.all((data ?? []).map(async (person) => {
-      const { data: authResult, error: authError } = await db.auth.admin.getUserById(person.user_id);
-      if (authError) {
-        console.error("birthday visibility lookup failed", authError.message);
-        return null;
-      }
-      const isAdmin = await isCommunityAdmin(person.user_id);
-      const isApprovedMember = person.status === "approved";
-      return (isAdmin || isApprovedMember) &&
-        authResult.user.user_metadata?.birthday_visibility === "community"
-        ? {
-            user_id: person.user_id,
-            full_name: person.full_name,
-            birthday_month: person.birthday_month,
-            birthday_day: person.birthday_day,
-          } as CommunityBirthdayView
-        : null;
-    }));
+    // La única fuente de cumpleaños es la fecha que cada persona registra en su perfil.
+    // La lista se limita a miembros aprobados y cuentas administradoras.
+    const adminIds = new Set((adminRows ?? []).map((admin) => admin.user_id));
+    const birthdays = (data ?? [])
+      .filter((person) => person.status === "approved" || adminIds.has(person.user_id))
+      .map((person) => ({
+        user_id: person.user_id,
+        full_name: person.full_name,
+        birthday_month: person.birthday_month!,
+        birthday_day: person.birthday_day!,
+      })) as CommunityBirthdayView[];
+
     const { data: ownProfile, error: ownError } = await db
       .from("community_profiles")
       .select("birthday_month, birthday_day")
       .eq("user_id", context.userId)
       .maybeSingle();
     if (ownError) reportDatabaseError("own birthday lookup", ownError);
-    const { data: ownAuth, error: ownAuthError } = await db.auth.admin.getUserById(context.userId);
-    if (ownAuthError) reportDatabaseError("own birthday privacy lookup", ownAuthError);
-    const ownVisibility = ownAuth.user.user_metadata?.birthday_visibility === "community"
-      ? "community"
-      : "private";
 
     return {
-      birthdays: visibleBirthdays.filter((person): person is CommunityBirthdayView => person !== null),
+      birthdays,
       ownBirthday: ownProfile?.birthday_month && ownProfile.birthday_day
-        ? { month: ownProfile.birthday_month, day: ownProfile.birthday_day, visibility: ownVisibility as "private" | "community" }
+        ? { month: ownProfile.birthday_month, day: ownProfile.birthday_day }
         : null,
     };
   });
@@ -394,21 +386,37 @@ export const saveCommunityBirthday = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator(birthdayInputSchema)
   .handler(async ({ data, context }) => {
-    await requireCommunityMember(context.userId, context.claims["email"]);
+    const { admin, profile } = await requireCommunityMember(context.userId, context.claims["email"]);
     const db = getCommunityAdminClient();
-    const { data: currentUser, error: currentUserError } = await db.auth.admin.getUserById(context.userId);
-    if (currentUserError) reportDatabaseError("birthday privacy lookup", currentUserError);
-    const { error: visibilityError } = await db.auth.admin.updateUserById(context.userId, {
-      user_metadata: {
-        ...(currentUser.user.user_metadata ?? {}),
-        birthday_visibility: data.visibility,
-      },
-    });
-    if (visibilityError) reportDatabaseError("birthday privacy update", visibilityError);
-    const { error } = await db
-      .from("community_profiles")
-      .update({ birthday_month: data.month, birthday_day: data.day })
-      .eq("user_id", context.userId);
-    if (error) reportDatabaseError("community birthday update", error);
+
+    if (profile) {
+      const { data: updated, error } = await db
+        .from("community_profiles")
+        .update({ birthday_month: data.month, birthday_day: data.day })
+        .eq("user_id", context.userId)
+        .select("user_id")
+        .maybeSingle();
+      if (error) reportDatabaseError("community birthday update", error);
+      if (!updated) throw new Error("No encontramos tu perfil para guardar el cumpleaños.");
+    } else if (admin) {
+      const { data: authResult, error: authError } = await db.auth.admin.getUserById(context.userId);
+      if (authError) reportDatabaseError("administrator birthday account lookup", authError);
+      const email = authResult.user.email;
+      if (!email) throw new Error("No pudimos verificar el correo de tu cuenta.");
+      const fullName = typeof authResult.user.user_metadata?.full_name === "string"
+        ? authResult.user.user_metadata.full_name
+        : "Administración";
+      const { error } = await db.from("community_profiles").upsert({
+        user_id: context.userId,
+        email,
+        full_name: fullName,
+        application_message: "",
+        status: "approved",
+        birthday_month: data.month,
+        birthday_day: data.day,
+      }, { onConflict: "user_id" });
+      if (error) reportDatabaseError("administrator birthday save", error);
+    }
+
     return { ok: true };
   });
