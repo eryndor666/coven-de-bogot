@@ -96,9 +96,39 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthda
             </g>
           );
         })}
+        {[
+          { name: "Capricornio", symbol: "♑", month: 12, day: 22 },
+          { name: "Acuario", symbol: "♒", month: 1, day: 20 },
+          { name: "Piscis", symbol: "♓", month: 2, day: 19 },
+          { name: "Aries", symbol: "♈", month: 3, day: 21 },
+          { name: "Tauro", symbol: "♉", month: 4, day: 20 },
+          { name: "Géminis", symbol: "♊", month: 5, day: 21 },
+          { name: "Cáncer", symbol: "♋", month: 6, day: 21 },
+          { name: "Leo", symbol: "♌", month: 7, day: 23 },
+          { name: "Virgo", symbol: "♍", month: 8, day: 23 },
+          { name: "Libra", symbol: "♎", month: 9, day: 23 },
+          { name: "Escorpio", symbol: "♏", month: 10, day: 23 },
+          { name: "Sagitario", symbol: "♐", month: 11, day: 22 },
+        ].map((sign) => {
+          const p = pointAt(ordinalDay(sign.month, sign.day), 158);
+          return <g key={sign.name}><title>{sign.name}</title><text x={p.x} y={p.y} fill="var(--primary)" fontSize="15" fontWeight="600" textAnchor="middle" dominantBaseline="middle">{sign.symbol}</text></g>;
+        })}
+        {[
+          { name: "Luna nueva", symbol: "●" },
+          { name: "Luna creciente", symbol: "◔" },
+          { name: "Cuarto creciente", symbol: "◐" },
+          { name: "Gibosa creciente", symbol: "◕" },
+          { name: "Luna llena", symbol: "○" },
+          { name: "Gibosa menguante", symbol: "◖" },
+          { name: "Cuarto menguante", symbol: "◑" },
+          { name: "Luna menguante", symbol: "◗" },
+        ].map((phase, index) => {
+          const p = pointAt(index * 365 / 8, 231);
+          return <g key={phase.name}><title>{phase.name}</title><text x={p.x} y={p.y} fill="var(--foreground)" fontSize="10" textAnchor="middle" dominantBaseline="middle">{phase.symbol}</text></g>;
+        })}
         {SABBATS.map((sabbat) => {
-          const p = pointAt(sabbat.day, 241);
-          const dot = pointAt(sabbat.day, 226);
+          const p = pointAt(sabbat.day, 252);
+          const dot = pointAt(sabbat.day, 243);
           return (
             <g key={sabbat.name} role="button" tabIndex={0} aria-label={`Ver ${sabbat.name}`} aria-pressed={selectedSabbat === sabbat.name} className="wheel-selectable" onClick={() => onSeasonSelect(seasonForSabbat(sabbat.name), sabbat.name)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") onSeasonSelect(seasonForSabbat(sabbat.name), sabbat.name); }}>
               <circle cx={dot.x} cy={dot.y} r="3.5" fill="var(--primary)" />
@@ -110,7 +140,6 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthda
         <circle cx="280" cy="280" r="145" fill="url(#wheel-core)" stroke="var(--primary)" strokeOpacity=".65" strokeWidth="1.5" />
         <circle cx="280" cy="280" r="126" fill="none" stroke="var(--primary)" strokeOpacity=".3" />
         <path d="M280 163 L311 253 L405 253 L329 308 L358 400 L280 344 L202 400 L231 308 L155 253 L249 253 Z" fill="none" stroke="var(--primary)" strokeWidth="2.2" strokeLinejoin="round" opacity=".8" />
-        <circle cx="280" cy="280" r="4" fill="var(--primary)" />
         <text x="280" y="270" textAnchor="middle" fill="var(--foreground)" fontSize="13" letterSpacing="2">RUEDA DEL</text>
         <text x="280" y="291" textAnchor="middle" fill="var(--foreground)" fontSize="17" fontWeight="600" letterSpacing="2">AÑO</text>
         <text x="280" y="311" textAnchor="middle" fill="var(--muted-foreground)" fontSize="9" letterSpacing="1.5">COVEN BOGOTÁ</text>
