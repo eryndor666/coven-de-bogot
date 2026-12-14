@@ -309,3 +309,25 @@
 [data-season="otono"] .hero-background {
   background: radial-gradient(ellipse at 78% 32%, oklch(0.34 0.12 35 / 42%), transparent 52%), linear-gradient(135deg, oklch(0.11 0.035 295), oklch(0.16 0.07 25) 58%, oklch(0.1 0.03 320));
 }
+
+
+/* Interactive Wheel of the Year seasonal atmosphere. */
+.seasonal-birthday-page { transition: background-color 700ms ease, color 700ms ease; }
+.seasonal-birthday-page[data-season="invierno"] { background: radial-gradient(ellipse at 50% 0%, oklch(0.3 0.08 245 / 28%), transparent 58%); }
+.seasonal-birthday-page[data-season="primavera"] { background: radial-gradient(ellipse at 50% 0%, oklch(0.34 0.1 145 / 25%), transparent 58%); }
+.seasonal-birthday-page[data-season="verano"] { background: radial-gradient(ellipse at 50% 0%, oklch(0.4 0.12 75 / 24%), transparent 58%); }
+.seasonal-birthday-page[data-season="otono"] { background: radial-gradient(ellipse at 50% 0%, oklch(0.34 0.12 30 / 27%), transparent 58%); }
+.seasonal-atmosphere { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0; }
+.seasonal-particle { position:absolute; top:-8%; color:var(--primary); opacity:0; text-shadow:0 0 12px color-mix(in oklab,var(--primary) 55%,transparent); user-select:none; }
+.seasonal-atmosphere--invierno .seasonal-particle { animation:seasonal-snow linear infinite; color:oklch(0.9 0.04 235); }
+.seasonal-atmosphere--primavera .seasonal-particle { animation:seasonal-bloom ease-in-out infinite; color:oklch(0.82 0.13 345); }
+.seasonal-atmosphere--verano .seasonal-particle { animation:seasonal-sunrise ease-out infinite; color:oklch(0.88 0.14 85); }
+.seasonal-atmosphere--otono .seasonal-particle { animation:seasonal-leaves ease-in-out infinite; color:oklch(0.76 0.14 45); }
+.wheel-selectable { cursor:pointer; outline:none; }
+.wheel-selectable:hover text, .wheel-selectable:focus-visible text { fill:var(--foreground); filter:drop-shadow(0 0 4px var(--primary)); }
+.wheel-selectable:focus-visible circle { stroke:var(--foreground); stroke-width:2.5; }
+@keyframes seasonal-snow { 0% { transform:translate3d(0,-5vh,0) rotate(0); opacity:0; } 12% { opacity:.8; } 88% { opacity:.7; } 100% { transform:translate3d(45px,110vh,0) rotate(280deg); opacity:0; } }
+@keyframes seasonal-bloom { 0% { transform:translate3d(0,-5vh,0) rotate(0) scale(.7); opacity:0; } 20% { opacity:.75; } 75% { opacity:.7; } 100% { transform:translate3d(-35px,100vh,0) rotate(240deg) scale(1.2); opacity:0; } }
+@keyframes seasonal-sunrise { 0% { transform:translate3d(0,45vh,0) scale(.5); opacity:0; } 25% { opacity:.75; } 80% { opacity:.6; } 100% { transform:translate3d(20px,-35vh,0) scale(1.15); opacity:0; } }
+@keyframes seasonal-leaves { 0% { transform:translate3d(0,-5vh,0) rotate(0); opacity:0; } 18% { opacity:.8; } 100% { transform:translate3d(65px,105vh,0) rotate(420deg); opacity:0; } }
+@media (prefers-reduced-motion: reduce) { .seasonal-particle { animation:none!important; display:none; } .seasonal-birthday-page { transition:none; } }
