@@ -216,58 +216,43 @@ export const getCommunityAdminDashboard = createServerFn({ method: "GET" })
     const [
       { data: members, error: membersError },
       { data: posts, error: postsError },
-      { data: notes, error: notesError },
+      { data: adminRows, error: adminsError },
     ] = await Promise.all([
       db.from("community_profiles").select("*").order("created_at", { ascending: false }),
       db.from("community_posts").select("*").order("created_at", { ascending: false }).limit(100),
-      db.from("community_admin_notes").select("*").order("created_at", { ascending: true }),
+      db.from("page_admins").select("user_id"),
     ]);
 
     if (membersError) reportDatabaseError("community member list", membersError);
     if (postsError) reportDatabaseError("community moderation list", postsError);
-    if (notesError) reportDatabaseError("community admin notes lookup", notesError);
-
-    const notesByMember = new Map<string, typeof notes>();
-    for (const note of notes ?? []) {
-      const memberNotes = notesByMember.get(note.member_user_id) ?? [];
-      memberNotes.push(note);
-      notesByMember.set(note.member_user_id, memberNotes);
-    }
-
-    const memberViews = await Promise.all((members ?? []).map(async (member) => {
-      const { data: authResult, error: authError } = await db.auth.admin.getUserById(member.user_id);
-      if (authError) reportDatabaseError("community email confirmation lookup", authError);
-      return {
-    const ordinaryMembers = await Promise.all(
-      (members ?? []).map(async (member) => {
-        const { data: account, error: accountError } = await db.auth.admin.getUserById(member.user_id);
-        if (accountError) reportDatabaseError("community account role lookup", accountError);
-        return isCommunityAdmin(account.user.email) ? null : member;
-      }),
-    );
-    const { data: adminRows, error: adminsError } = await db.from("page_admins").select("user_id");
     if (adminsError) reportDatabaseError("community administrator list", adminsError);
+
     const adminIds = new Set((adminRows ?? []).map((admin) => admin.user_id));
+    const memberViews = await Promise.all(
+      (members ?? [])
+        .filter((member) => !adminIds.has(member.user_id))
+        .map(async (member) => {
+          const { data: authResult, error: authError } = await db.auth.admin.getUserById(member.user_id);
+          if (authError) reportDatabaseError("community email confirmation lookup", authError);
+          return {
+            user_id: member.user_id,
+            email: member.email,
+            full_name: member.full_name,
+            application_message: member.application_message,
+            status: member.status,
+            created_at: member.created_at,
+            birthday_month: member.birthday_month,
+            birthday_day: member.birthday_day,
+            isAdmin: false,
+            emailConfirmed: Boolean(authResult.user.email_confirmed_at),
+            notes: [],
+          };
+        }),
+    );
 
     return {
       // Administrative accounts are not membership applications or ordinary members.
-      members: (members ?? []).filter((member) => !adminIds.has(member.user_id)).map((member) => ({
-        user_id: member.user_id,
-        email: member.email,
-        full_name: member.full_name,
-        application_message: member.application_message,
-        status: member.status,
-        created_at: member.created_at,
-        isAdmin: isCommunityAdmin(member.email),
-        emailConfirmed: Boolean(authResult.user.email_confirmed_at),
-        notes: notesByMember.get(member.user_id) ?? [],
-      };
-    }));
-
-    return {
       members: memberViews,
-        isAdmin: false,
-      })),
       posts: (posts ?? []).map((post) => ({
         ...post,
         author_name:
