@@ -57,7 +57,7 @@ function pointAt(day: number, radius: number) {
 function birthdayDate(month: number, day: number) {
   return `${day} de ${MONTHS[month - 1]}`;
 }
-function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthdays: CommunityBirthdayView[]; onSeasonSelect: (season: Season, label: string) => void; selectedSabbat: string }) {
+function WheelOfTheYear({ birthdays, onSeasonSelect, onBirthdaySelect, selectedSabbat }: { birthdays: CommunityBirthdayView[]; onSeasonSelect: (season: Season, label: string) => void; onBirthdaySelect: (person: CommunityBirthdayView) => void; selectedSabbat: string }) {
   const monthStarts = MONTH_LENGTHS.map((_, index) => ordinalDay(index + 1, 1));
   const markers = birthdays.map((person, index) => {
     const day = ordinalDay(person.birthday_month, person.birthday_day);
@@ -195,9 +195,10 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthda
 
         {/* Cumpleaños: marcadores y nombres legibles */}
         {markers.map((person) => (
-          <g key={person.user_id}>
-            <title>{person.full_name}: {birthdayDate(person.birthday_month, person.birthday_day)}</title>
-            <circle cx={person.x} cy={person.y} r="9" fill="var(--primary)" stroke="var(--background)" strokeWidth="2.5" />
+          <g key={person.user_id} role="button" tabIndex={0} aria-label={"Ver ficha de " + person.full_name} className="wheel-selectable" onClick={() => onBirthdaySelect(person)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") onBirthdaySelect(person); }}>
+            <title>{person.full_name}: {birthdayDate(person.birthday_month, person.birthday_day)} · Abrir ficha</title>
+            <circle cx={person.x} cy={person.y} r="12" fill="var(--background)" stroke="var(--primary)" strokeWidth="2" />
+            <circle cx={person.x} cy={person.y} r="8" fill="var(--primary)" />
             <circle cx={person.x} cy={person.y} r="3" fill="var(--primary-foreground)" />
           </g>
         ))}
@@ -215,6 +216,7 @@ export function BirthdaysPanel() {
   const [notice, setNotice] = useState("");
   const [selectedSeason, setSelectedSeason] = useState<Season>(() => seasonForMonth(new Date().getMonth() + 1));
   const [selectedSabbat, setSelectedSabbat] = useState("Estación actual");
+  const [selectedBirthday, setSelectedBirthday] = useState<CommunityBirthdayView | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -255,7 +257,7 @@ export function BirthdaysPanel() {
         <section className="w-full border border-border bg-card/60 p-3 sm:p-6 lg:p-8">
           <div className="mb-4 flex items-center justify-center gap-2 text-sm uppercase tracking-[0.22em] text-primary sm:text-base"><Sparkles className="size-4" /> El ciclo de nuestras vueltas al sol</div>
           <div className="mb-4 text-center"><h3 className="font-display text-2xl text-foreground sm:text-3xl">{SEASON_INFO[selectedSeason].title}</h3><p className="text-base text-muted-foreground sm:text-lg">{selectedSabbat} · {SEASON_INFO[selectedSeason].subtitle}</p><p className="mt-1 text-xs text-muted-foreground">{SEASON_INFO[selectedSeason].festival}</p></div>
-          {loading ? <p className="py-16 text-center text-muted-foreground">Consultando la rueda...</p> : <WheelOfTheYear birthdays={birthdays} onSeasonSelect={selectSeason} selectedSabbat={selectedSabbat} />}
+          {loading ? <p className="py-16 text-center text-muted-foreground">Consultando la rueda...</p> : <WheelOfTheYear birthdays={birthdays} onSeasonSelect={selectSeason} onBirthdaySelect={setSelectedBirthday} selectedSabbat={selectedSabbat} />}
           {notice ? <p role="status" className="mt-4 text-sm text-muted-foreground">{notice}</p> : null}
           <section aria-labelledby="birthday-names-title" className="mt-8 border-t border-border pt-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
