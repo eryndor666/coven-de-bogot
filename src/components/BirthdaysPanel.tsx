@@ -185,16 +185,13 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthda
           );
         })}
 
-        {/* Centro y pentáculo conservados */}
-        <circle cx="280" cy="280" r="145" fill="url(#wheel-core)" stroke="var(--primary)" strokeOpacity=".65" strokeWidth="1.5" />
-        <circle cx="280" cy="280" r="126" fill="none" stroke="var(--primary)" strokeOpacity=".3" />
-        <path d="M280 150 L356.4 385.3 L156.4 240 L403.6 240 L203.6 385.3 Z" fill="none" stroke="var(--primary)" strokeWidth="5" strokeLinejoin="miter" strokeLinecap="square" opacity=".95" />
-        {/* Placa central opaca para que el título no quede atravesado por las líneas del pentáculo */}
-        <circle cx="280" cy="280" r="61" fill="var(--background)" stroke="var(--primary)" strokeWidth="1.8" />
-        <circle cx="280" cy="280" r="54" fill="none" stroke="var(--primary)" strokeOpacity=".35" strokeWidth="1" />
-        <text x="280" y="263" textAnchor="middle" dominantBaseline="middle" fill="var(--foreground)" fontSize="10" fontWeight="500" letterSpacing="1.5">RUEDA DEL</text>
-        <text x="280" y="286" textAnchor="middle" dominantBaseline="middle" fill="var(--primary)" fontSize="18" fontWeight="700" letterSpacing="1.6">AÑO</text>
-        <text x="280" y="309" textAnchor="middle" dominantBaseline="middle" fill="var(--muted-foreground)" fontSize="8" fontWeight="600" letterSpacing="1.1">COVEN BOGOTÁ</text>
+        {/* Pentagrama central inspirado en ambas referencias: una sola circunferencia y estrella ampliada */}
+        <circle cx="280" cy="280" r="145" fill="url(#wheel-core)" stroke="var(--primary)" strokeOpacity="1" strokeWidth="2.6" />
+        <path d="M280 150 L356.4 385.3 L156.4 240 L403.6 240 L203.6 385.3 Z" transform="translate(280 280) scale(1.08) translate(-280 -280)" fill="none" stroke="var(--primary)" strokeWidth="6" strokeLinejoin="miter" strokeLinecap="square" opacity="1" />
+        {/* El contorno de contraste mantiene legible el texto sin cambiar su tamaño ni ocultar la estrella */}
+        <text x="280" y="263" textAnchor="middle" dominantBaseline="middle" fill="var(--foreground)" stroke="url(#wheel-core)" strokeWidth="3.2" strokeLinejoin="round" paintOrder="stroke" fontSize="10" fontWeight="500" letterSpacing="1.5">RUEDA DEL</text>
+        <text x="280" y="286" textAnchor="middle" dominantBaseline="middle" fill="var(--primary)" stroke="url(#wheel-core)" strokeWidth="4" strokeLinejoin="round" paintOrder="stroke" fontSize="18" fontWeight="700" letterSpacing="1.6">AÑO</text>
+        <text x="280" y="309" textAnchor="middle" dominantBaseline="middle" fill="var(--muted-foreground)" stroke="url(#wheel-core)" strokeWidth="3" strokeLinejoin="round" paintOrder="stroke" fontSize="8" fontWeight="600" letterSpacing="1.1">COVEN BOGOTÁ</text>
 
         {/* Cumpleaños: marcadores y nombres legibles */}
         {markers.map((person) => (
