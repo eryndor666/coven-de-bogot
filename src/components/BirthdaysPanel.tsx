@@ -120,7 +120,7 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, onBirthdaySelect, selectedS
           const outer = pointAt(day, 222);
           const middle = pointAt(day + MONTH_LENGTHS[index] / 2, 205);
           return (
-            <g key={MONTHS[index]} role="button" tabIndex={0} aria-label={"Ver " + MONTHS[index] + " y su estación"} className="wheel-selectable" onClick={() => onSeasonSelect(seasonForMonth(index + 1), MONTHS[index])} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") onSeasonSelect(seasonForMonth(index + 1), MONTHS[index]); }}>
+            <g key={MONTHS[index]} role="button" tabIndex={0} aria-label={"Ver " + MONTHS[index] + " y su estación"} className="wheel-selectable" onClick={() => onSeasonSelect(seasonFor({ month: index + 1, day: 1 }), MONTHS[index])} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") onSeasonSelect(seasonFor({ month: index + 1, day: 1 }), MONTHS[index]); }}>
               <line x1={inner.x} y1={inner.y} x2={outer.x} y2={outer.y} stroke="var(--border)" strokeWidth="1" />
               <text x={middle.x} y={middle.y} fill="var(--foreground)" fontSize="11.5" textAnchor="middle" dominantBaseline="middle" letterSpacing="1">{MONTHS[index].slice(0, 3).toUpperCase()}</text>
             </g>
