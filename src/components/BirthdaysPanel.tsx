@@ -204,7 +204,7 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, onBirthdaySelect, selectedS
           return (
             <g key={person.user_id} transform={`translate(${person.x} ${person.y})`} role="button" tabIndex={0} aria-label={"Ver ficha de " + person.full_name} className="wheel-selectable" onClick={() => onBirthdaySelect(person)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") onBirthdaySelect(person); }}>
               <title>{person.full_name}: {birthdayDate(person.birthday_month, person.birthday_day)} · Abrir ficha</title>
-              <circle r="17" fill="var(--background)" fillOpacity=".94" stroke="var(--primary)" strokeOpacity=".65" strokeWidth="1.2" />
+              <g transform="scale(.62)" style={{ pointerEvents: "none" }}>
               {wand === 0 ? (
                 <g>
                   <path d="M-8 9 Q-2 2 7 -9" fill="none" stroke="#39213f" strokeWidth="4" strokeLinecap="round" />
@@ -237,6 +237,7 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, onBirthdaySelect, selectedS
                   <circle cx="-8" cy="9" r="2" fill="#e8c4df" />
                 </g>
               ) : null}
+              </g>
             </g>
           );
         })}
