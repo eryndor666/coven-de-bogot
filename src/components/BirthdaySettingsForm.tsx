@@ -6,9 +6,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { getCommunityBirthdaySettings, saveCommunityBirthday, saveCommunityBirthdayAvatar } from "@/lib/community.functions";
 
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
-type Props = { userId?: string; compact?: boolean };
+type Props = { userId?: string };
 
-export function BirthdaySettingsForm({ userId, compact = false }: Props) {
+export function BirthdaySettingsForm({ userId }: Props) {
   const load = useServerFn(getCommunityBirthdaySettings);
   const save = useServerFn(saveCommunityBirthday);
   const saveAvatar = useServerFn(saveCommunityBirthdayAvatar);
