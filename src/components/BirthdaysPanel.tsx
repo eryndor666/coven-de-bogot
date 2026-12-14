@@ -19,6 +19,36 @@ const SABBATS = [
   { name: "Samhain", date: "31 oct", day: 304 },
 ];
 
+
+const SEASON_INFO = {
+  invierno: { title: "Invierno · Yule e Imbolc", subtitle: "El descanso de la tierra y el regreso de la luz", particles: ["❄", "✧", "❅"], festival: "La quietud también es parte del ciclo." },
+  primavera: { title: "Primavera · Ostara y Beltane", subtitle: "La tierra despierta, florece y renace", particles: ["✿", "❀", "✧"], festival: "La vida brota y llena el círculo de color." },
+  verano: { title: "Verano · Litha y Lammas", subtitle: "La plenitud del sol y la primera cosecha", particles: ["✦", "☼", "✧"], festival: "La luz alcanza su fuerza y madura la cosecha." },
+  otono: { title: "Otoño · Mabon y Samhain", subtitle: "La cosecha, el umbral y la memoria", particles: ["❧", "✦", "❋"], festival: "La naturaleza se recoge y honra lo que termina." },
+} as const;
+type Season = keyof typeof SEASON_INFO;
+function seasonForMonth(month: number): Season {
+  if ([12, 1, 2].includes(month)) return "invierno";
+  if ([3, 4, 5].includes(month)) return "primavera";
+  if ([6, 7, 8].includes(month)) return "verano";
+  return "otono";
+}
+function seasonForSabbat(name: string): Season {
+  if (["Yule", "Imbolc"].includes(name)) return "invierno";
+  if (["Ostara", "Beltane"].includes(name)) return "primavera";
+  if (["Litha", "Lammas"].includes(name)) return "verano";
+  return "otono";
+}
+function SeasonalAtmosphere({ season }: { season: Season }) {
+  const symbols = SEASON_INFO[season].particles;
+  return <div className={`seasonal-atmosphere seasonal-atmosphere--${season}`} aria-hidden="true">
+    {Array.from({ length: 24 }, (_, index) => <span key={index} className="seasonal-particle" style={{
+      left: `${(index * 37 + 9) % 100}%`, animationDelay: `${(index % 8) * -1.7}s`,
+      animationDuration: `${9 + (index % 6) * 2}s`, fontSize: `${10 + (index % 4) * 5}px`,
+    }}>{symbols[index % symbols.length]}</span>)}
+  </div>;
+}
+
 function ordinalDay(month: number, day: number) {
   return MONTH_LENGTHS.slice(0, month - 1).reduce((sum, length) => sum + length, 0) + day;
 }
@@ -33,7 +63,7 @@ function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
 }
 
-function WheelOfTheYear({ birthdays }: { birthdays: CommunityBirthdayView[] }) {
+function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthdays: CommunityBirthdayView[]; onSeasonSelect: (season: Season, label: string) => void; selectedSabbat: string }) {
   const monthStarts = MONTH_LENGTHS.map((_, index) => ordinalDay(index + 1, 1));
   const markers = birthdays.map((person, index) => {
     const day = ordinalDay(person.birthday_month, person.birthday_day);
@@ -62,7 +92,7 @@ function WheelOfTheYear({ birthdays }: { birthdays: CommunityBirthdayView[] }) {
           const outer = pointAt(day, 222);
           const middle = pointAt(day + MONTH_LENGTHS[index] / 2, 205);
           return (
-            <g key={MONTHS[index]}>
+            <g key={MONTHS[index]} role="button" tabIndex={0} aria-label={`Ver ${MONTHS[index]} y su estación`} className="wheel-selectable" onClick={() => onSeasonSelect(seasonForMonth(index + 1), MONTHS[index])} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") onSeasonSelect(seasonForMonth(index + 1), MONTHS[index]); }}>
               <line x1={inner.x} y1={inner.y} x2={outer.x} y2={outer.y} stroke="hsl(var(--border))" strokeWidth="1" />
               <text x={middle.x} y={middle.y} fill="hsl(var(--foreground))" fontSize="11" textAnchor="middle" dominantBaseline="middle" letterSpacing="1">{MONTHS[index].slice(0, 3).toUpperCase()}</text>
             </g>
@@ -72,7 +102,7 @@ function WheelOfTheYear({ birthdays }: { birthdays: CommunityBirthdayView[] }) {
           const p = pointAt(sabbat.day, 241);
           const dot = pointAt(sabbat.day, 226);
           return (
-            <g key={sabbat.name}>
+            <g key={sabbat.name} role="button" tabIndex={0} aria-label={`Ver ${sabbat.name}`} aria-pressed={selectedSabbat === sabbat.name} className="wheel-selectable" onClick={() => onSeasonSelect(seasonForSabbat(sabbat.name), sabbat.name)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") onSeasonSelect(seasonForSabbat(sabbat.name), sabbat.name); }}>
               <circle cx={dot.x} cy={dot.y} r="3.5" fill="hsl(var(--primary))" />
               <text x={p.x} y={p.y} fill="hsl(var(--primary))" fontSize="11" fontWeight="600" textAnchor="middle" dominantBaseline="middle">{sabbat.name}</text>
               <text x={p.x} y={p.y + 12} fill="hsl(var(--muted-foreground))" fontSize="8" textAnchor="middle">{sabbat.date}</text>
@@ -110,6 +140,8 @@ export function BirthdaysPanel({ fullName }: { fullName: string }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
+  const [selectedSeason, setSelectedSeason] = useState<Season>(() => seasonForMonth(new Date().getMonth() + 1));
+  const [selectedSabbat, setSelectedSabbat] = useState("Estación actual");
 
   useEffect(() => {
     let active = true;
@@ -137,6 +169,11 @@ export function BirthdaysPanel({ fullName }: { fullName: string }) {
     });
   }, [birthdays]);
 
+  function selectSeason(season: Season, label: string) {
+    setSelectedSeason(season);
+    setSelectedSabbat(label);
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const month = Number(birthdayMonth);
@@ -157,16 +194,18 @@ export function BirthdaysPanel({ fullName }: { fullName: string }) {
   }
 
   return (
-    <section className="space-y-8">
-      <div>
+    <section className="seasonal-birthday-page relative isolate space-y-8 overflow-hidden" data-season={selectedSeason}>
+      <SeasonalAtmosphere season={selectedSeason} />
+      <div className="relative z-10">
         <p className="ornament font-display text-xs uppercase tracking-[0.3em]">Nuestro pequeño aquelarre</p>
         <h2 className="mt-4 text-3xl text-foreground sm:text-4xl">La Rueda del Año · Cumpleaños del Coven</h2>
         <p className="mt-3 max-w-3xl text-muted-foreground">Inspirada en la rueda pagana del año: cada cumpleaños se sitúa en el tramo que le corresponde según su día y mes, junto a los ciclos y festividades estacionales. Los marcadores muestran las iniciales; consulta la lista para encontrar cada nombre. Solo aparecen las fechas que los integrantes registran voluntariamente.</p>
       </div>
-      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)]">
+      <div className="relative z-10 grid items-start gap-8 xl:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)]">
         <section className="border border-border bg-card/60 p-4 sm:p-6">
           <div className="mb-3 flex items-center justify-center gap-2 text-xs uppercase tracking-[0.22em] text-primary"><Sparkles className="size-4" /> El ciclo de nuestras vueltas al sol</div>
-          {loading ? <p className="py-16 text-center text-muted-foreground">Consultando la rueda...</p> : <WheelOfTheYear birthdays={birthdays} />}
+          <div className="mb-4 text-center"><h3 className="font-display text-xl text-foreground">{SEASON_INFO[selectedSeason].title}</h3><p className="text-sm text-muted-foreground">{selectedSabbat} · {SEASON_INFO[selectedSeason].subtitle}</p><p className="mt-1 text-xs text-muted-foreground">{SEASON_INFO[selectedSeason].festival}</p></div>
+          {loading ? <p className="py-16 text-center text-muted-foreground">Consultando la rueda...</p> : <WheelOfTheYear birthdays={birthdays} onSeasonSelect={selectSeason} selectedSabbat={selectedSabbat} />}
         </section>
         <div className="space-y-6">
           <form onSubmit={submit} className="space-y-4 border border-border bg-card/70 p-6">
