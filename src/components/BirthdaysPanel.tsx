@@ -4,7 +4,6 @@ import { Cake, CalendarDays, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getCommunityBirthdays, saveCommunityBirthday } from "@/lib/community.functions";
-type BirthdayVisibility = "private" | "community";
 import type { CommunityBirthdayView } from "@/lib/community";
 
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -19,7 +18,6 @@ export function BirthdaysPanel({ fullName }: { fullName: string }) {
   const [birthdays, setBirthdays] = useState<CommunityBirthdayView[]>([]);
   const [birthdayMonth, setBirthdayMonth] = useState("");
   const [birthdayDay, setBirthdayDay] = useState("");
-  const [birthdayVisibility, setBirthdayVisibility] = useState<BirthdayVisibility>("private");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
@@ -32,7 +30,6 @@ export function BirthdaysPanel({ fullName }: { fullName: string }) {
       if (result.ownBirthday) {
         setBirthdayMonth(String(result.ownBirthday.month));
         setBirthdayDay(String(result.ownBirthday.day));
-        setBirthdayVisibility(result.ownBirthday.visibility);
       }
     }).catch(() => {
       if (active) setNotice("No pudimos cargar los cumpleaños. Inténtalo de nuevo.");
@@ -41,9 +38,14 @@ export function BirthdaysPanel({ fullName }: { fullName: string }) {
   }, [loadBirthdays]);
 
   const upcoming = useMemo(() => {
-    const today = new Date();
-    const month = today.getMonth() + 1;
-    const day = today.getDate();
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Bogota",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date());
+    const month = Number(parts.find((part) => part.type === "month")?.value);
+    const day = Number(parts.find((part) => part.type === "day")?.value);
     return [...birthdays].sort((a, b) => {
       const aKey = (a.birthday_month * 100 + a.birthday_day) < (month * 100 + day) ? (a.birthday_month + 12) * 100 + a.birthday_day : a.birthday_month * 100 + a.birthday_day;
       const bKey = (b.birthday_month * 100 + b.birthday_day) < (month * 100 + day) ? (b.birthday_month + 12) * 100 + b.birthday_day : b.birthday_month * 100 + b.birthday_day;
@@ -59,10 +61,10 @@ export function BirthdaysPanel({ fullName }: { fullName: string }) {
     setSaving(true);
     setNotice("");
     try {
-      await saveBirthday({ data: { month, day, visibility: birthdayVisibility } });
+      await saveBirthday({ data: { month, day } });
       const result = await loadBirthdays();
       setBirthdays(result.birthdays);
-      setNotice("Tu cumpleaños quedó guardado.");
+      setNotice("Tu cumpleaños quedó guardado y ya aparece en el calendario de la comunidad.");
     } catch {
       setNotice("No pudimos guardar la fecha. Inténtalo de nuevo.");
     } finally {
@@ -74,16 +76,16 @@ export function BirthdaysPanel({ fullName }: { fullName: string }) {
     <section className="space-y-8">
       <div>
         <p className="ornament font-display text-xs uppercase tracking-[0.3em]">Nuestro pequeño aquelarre</p>
-        <h2 className="mt-4 text-3xl text-foreground sm:text-4xl">Calendario de cumpleaños</h2>
-        <p className="mt-3 max-w-2xl text-muted-foreground">Celebremos las vueltas al sol de quienes forman parte del círculo. Solo verás las fechas que cada integrante haya decidido compartir; el calendario está reservado para miembros aprobados.</p>
+        <h2 className="mt-4 text-3xl text-foreground sm:text-4xl">El Calendario del Aquelarre</h2>
+        <p className="mt-3 max-w-2xl text-muted-foreground">Un espacio para celebrar las vueltas al sol de quienes forman parte del círculo. El calendario se construye únicamente con los cumpleaños que cada integrante registra voluntariamente. Solo los miembros aprobados pueden consultarlo.</p>
       </div>
       <div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
         <form onSubmit={submit} className="h-fit space-y-4 border border-border bg-card/70 p-6">
           <div className="flex items-center gap-3">
             <Cake className="size-5 text-primary" aria-hidden="true" />
-            <h3 className="font-display text-lg text-foreground">Comparte tu cumpleaños</h3>
+            <h3 className="font-display text-lg text-foreground">Añade tu cumpleaños</h3>
           </div>
-          <p className="text-sm text-muted-foreground">{fullName}, añade tu día y mes para que el coven pueda celebrarte. No solicitamos el año de nacimiento.</p>
+          <p className="text-sm text-muted-foreground">{fullName}, registra tu día y mes para que el coven pueda celebrarte. No solicitamos ni mostramos el año de nacimiento.</p>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <label htmlFor="community-birthday-day" className="block text-sm text-foreground">Día</label>
@@ -97,19 +99,8 @@ export function BirthdaysPanel({ fullName }: { fullName: string }) {
               </select>
             </div>
           </div>
-          <fieldset className="space-y-3 border-t border-border pt-4">
-            <legend className="font-display text-sm text-foreground">¿Quién puede ver tu cumpleaños?</legend>
-            <label className="flex cursor-pointer items-start gap-3 text-sm text-muted-foreground">
-              <input type="radio" name="birthday-visibility" value="private" checked={birthdayVisibility === "private"} onChange={() => setBirthdayVisibility("private")} className="mt-1 accent-[var(--primary)]" />
-              <span><strong className="text-foreground">Solo yo</strong><br />Tu fecha queda privada y solo tú puedes consultarla.</span>
-            </label>
-            <label className="flex cursor-pointer items-start gap-3 text-sm text-muted-foreground">
-              <input type="radio" name="birthday-visibility" value="community" checked={birthdayVisibility === "community"} onChange={() => setBirthdayVisibility("community")} className="mt-1 accent-[var(--primary)]" />
-              <span><strong className="text-foreground">Integrantes de la comunidad</strong><br />Tu día y mes aparecerán en el calendario para miembros aprobados.</span>
-            </label>
-          </fieldset>
           <Button type="submit" disabled={!birthdayMonth || !birthdayDay || saving} className="w-full font-display uppercase tracking-wider">
-            <Save aria-hidden="true" /> {saving ? "Guardando..." : "Guardar cumpleaños"}
+            <Save aria-hidden="true" /> {saving ? "Guardando..." : "Guardar mi cumpleaños"}
           </Button>
           {notice ? <p role="status" className="text-sm text-muted-foreground">{notice}</p> : null}
         </form>
@@ -127,7 +118,7 @@ export function BirthdaysPanel({ fullName }: { fullName: string }) {
                 </li>
               ))}
             </ol>
-          ) : <p className="mt-5 border border-dashed border-border p-6 text-center text-muted-foreground">Todavía no hay cumpleaños registrados. ¡Puedes ser la primera persona!</p>}
+          ) : <p className="mt-5 border border-dashed border-border p-6 text-center text-muted-foreground">Todavía no hay cumpleaños compartidos. ¡Puedes ser la primera persona!</p>}
         </section>
       </div>
     </section>
