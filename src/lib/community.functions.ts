@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
@@ -365,6 +366,9 @@ export const getCommunityBirthdays = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { admin } = await requireCommunityMember(context.userId, context.claims["email"]);
     const db = getCommunityAdminClient();
+    const { data: adminRows, error: adminsError } = await db.from("page_admins").select("user_id");
+    if (adminsError) reportDatabaseError("community birthday administrator lookup", adminsError);
+    const adminIds = new Set((adminRows ?? []).map((row) => row.user_id));
     const { data, error } = await db
       .from("community_profiles")
       .select("user_id, full_name, birthday_month, birthday_day, birthday_visibility, avatar_path, status")
@@ -375,7 +379,7 @@ export const getCommunityBirthdays = createServerFn({ method: "GET" })
     if (error) reportDatabaseError("community birthdays lookup", error);
 
     const birthdays = await Promise.all((data ?? [])
-      .filter((person) => (person.status === "approved" || awaitIsAdmin(person.user_id)) &&
+      .filter((person) => (person.status === "approved" || adminIds.has(person.user_id)) &&
         (admin || person.birthday_visibility === "members"))
       .map(async (person) => {
         let avatarUrl: string | null = null;
