@@ -67,6 +67,8 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthda
     return { ...person, ...point, index };
   });
 
+  // Fechas de inicio aproximadas de los signos tropicales; cada signo ocupa
+  // su propio arco, aunque atraviese el límite entre dos meses.
   const zodiacSigns = [
     { name: "Capricornio", symbol: "♑", month: 12, day: 22 },
     { name: "Acuario", symbol: "♒", month: 1, day: 20 },
@@ -81,6 +83,7 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthda
     { name: "Escorpio", symbol: "♏", month: 10, day: 23 },
     { name: "Sagitario", symbol: "♐", month: 11, day: 22 },
   ];
+  const zodiacBoundaries = zodiacSigns.map((sign) => ordinalDay(sign.month, sign.day));
 
   const moonPhases = [
     { name: "Luna nueva", shadow: "full" },
@@ -127,16 +130,22 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthda
           );
         })}
 
-        {/* Signos zodiacales con glifos grandes y limpios, como en la referencia */}
-        {zodiacSigns.map((sign) => {
-          const day = ordinalDay(sign.month, sign.day);
-          const p = pointAt(day, 158);
-          const monthLabel = pointAt(day, 181);
+        {/* Anillo zodiacal: cada sector cubre el arco real del signo, incluso entre dos meses */}
+        {zodiacBoundaries.map((day, index) => {
+          const inner = pointAt(day, 145);
+          const outer = pointAt(day, 188);
+          return <line key={"zodiac-divider-" + index} x1={inner.x} y1={inner.y} x2={outer.x} y2={outer.y} stroke="var(--border)" strokeWidth="1.2" />;
+        })}
+        {zodiacSigns.map((sign, index) => {
+          const start = zodiacBoundaries[index];
+          const nextStart = zodiacBoundaries[(index + 1) % zodiacBoundaries.length];
+          const span = (nextStart - start + 365) % 365;
+          const middleDay = ((start - 1 + span / 2) % 365) + 1;
+          const p = pointAt(middleDay, 166);
           return (
             <g key={sign.name}>
-              <title>{sign.name} · {MONTHS[sign.month - 1]}</title>
+              <title>{sign.name}</title>
               <text x={p.x} y={p.y} fill="var(--primary)" fontSize="27" fontWeight="500" textAnchor="middle" dominantBaseline="central" fontFamily="'Noto Sans Symbols 2', 'DejaVu Sans', serif">{sign.symbol}</text>
-              <text x={monthLabel.x} y={monthLabel.y} fill="var(--foreground)" fontSize="8.5" fontWeight="600" letterSpacing=".7" textAnchor="middle" dominantBaseline="middle">{MONTHS[sign.month - 1].slice(0, 3).toUpperCase()}</text>
             </g>
           );
         })}
