@@ -32,7 +32,9 @@ type CommunityDatabase = {
       community_admin_notes: {
         Row: { id: string; member_user_id: string; author_email: string; note: string; created_at: string };
         Insert: { id?: string; member_user_id: string; author_email: string; note: string; created_at?: string };
-
+        Update: never;
+        Relationships: [];
+      };
       community_events: {
         Row: {
           id: string; created_by: string; title: string; description: string;

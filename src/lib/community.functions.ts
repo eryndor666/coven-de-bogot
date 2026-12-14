@@ -216,11 +216,11 @@ export const getCommunityAdminDashboard = createServerFn({ method: "GET" })
     const [
       { data: members, error: membersError },
       { data: posts, error: postsError },
-      { data: notes, error: notesError },
+      { data: adminRows, error: adminsError },
     ] = await Promise.all([
       db.from("community_profiles").select("*").order("created_at", { ascending: false }),
       db.from("community_posts").select("*").order("created_at", { ascending: false }).limit(100),
-      db.from("community_admin_notes").select("*").order("created_at", { ascending: true }),
+      db.from("page_admins").select("user_id"),
     ]);
 
     if (membersError) reportDatabaseError("community member list", membersError);
@@ -238,7 +238,27 @@ export const getCommunityAdminDashboard = createServerFn({ method: "GET" })
       .from("page_admins")
       .select("user_id");
     if (adminsError) reportDatabaseError("community administrator list", adminsError);
+
     const adminIds = new Set((adminRows ?? []).map((admin) => admin.user_id));
+    const memberViews = await Promise.all(
+      (members ?? [])
+        .filter((member) => !adminIds.has(member.user_id))
+        .map(async (member) => {
+          const { data: authResult, error: authError } = await db.auth.admin.getUserById(member.user_id);
+          if (authError) reportDatabaseError("community email confirmation lookup", authError);
+          return {
+            user_id: member.user_id,
+            email: member.email,
+            full_name: member.full_name,
+            application_message: member.application_message,
+            status: member.status,
+            created_at: member.created_at,
+            isAdmin: false,
+            emailConfirmed: Boolean(authResult.user.email_confirmed_at),
+            notes: [],
+          };
+        }),
+    );
 
     const memberViews = await Promise.all(
       (members ?? [])
@@ -260,7 +280,9 @@ export const getCommunityAdminDashboard = createServerFn({ method: "GET" })
         }),
     );
 
+    
     return {
+      // Administrative accounts are not membership applications or ordinary members.
       members: memberViews,
       posts: (posts ?? []).map((post) => ({
         ...post,
@@ -330,78 +352,88 @@ export const saveCommunityAdminNote = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const getCommunityBirthdaySettings = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireCommunityMember(context.userId, context.claims["email"]);
+    const { data, error } = await getCommunityAdminClient()
+      .from("community_profiles")
+      .select("birthday_month, birthday_day, birthday_public")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (error) reportDatabaseError("own birthday settings lookup", error);
+    return {
+      month: data?.birthday_month ?? null,
+      day: data?.birthday_day ?? null,
+      isPublic: data?.birthday_public ?? false,
+    };
+  });
+
 export const getCommunityBirthdays = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await requireCommunityMember(context.userId, context.claims["email"]);
-    const db = getCommunityAdminClient();
-    const { data, error } = await db
+    const { data, error } = await getCommunityAdminClient()
       .from("community_profiles")
-      .select("user_id, status, full_name, birthday_month, birthday_day")
+      .select("user_id, full_name, birthday_month, birthday_day")
+      .eq("birthday_public", true)
+      .eq("status", "approved")
       .not("birthday_month", "is", null)
       .not("birthday_day", "is", null)
       .order("birthday_month", { ascending: true })
       .order("birthday_day", { ascending: true });
     if (error) reportDatabaseError("community birthdays lookup", error);
 
-    // Sharing is opt-in. Existing dates without an explicit preference remain private.
-    const visibleBirthdays = await Promise.all((data ?? []).map(async (person) => {
-      const { data: authResult, error: authError } = await db.auth.admin.getUserById(person.user_id);
-      if (authError) {
-        console.error("birthday visibility lookup failed", authError.message);
-        return null;
-      }
-      const isAdmin = await isCommunityAdmin(person.user_id);
-      const isApprovedMember = person.status === "approved";
-      return (isAdmin || isApprovedMember) &&
-        authResult.user.user_metadata?.birthday_visibility === "community"
-        ? {
-            user_id: person.user_id,
-            full_name: person.full_name,
-            birthday_month: person.birthday_month,
-            birthday_day: person.birthday_day,
-          } as CommunityBirthdayView
-        : null;
-    }));
-    const { data: ownProfile, error: ownError } = await db
-      .from("community_profiles")
-      .select("birthday_month, birthday_day")
-      .eq("user_id", context.userId)
-      .maybeSingle();
-    if (ownError) reportDatabaseError("own birthday lookup", ownError);
-    const { data: ownAuth, error: ownAuthError } = await db.auth.admin.getUserById(context.userId);
-    if (ownAuthError) reportDatabaseError("own birthday privacy lookup", ownAuthError);
-    const ownVisibility = ownAuth.user.user_metadata?.birthday_visibility === "community"
-      ? "community"
-      : "private";
+    const birthdays = (data ?? []).map((person) => ({
+      user_id: person.user_id,
+      full_name: person.full_name,
+      birthday_month: person.birthday_month!,
+      birthday_day: person.birthday_day!,
+    })) as CommunityBirthdayView[];
 
-    return {
-      birthdays: visibleBirthdays.filter((person): person is CommunityBirthdayView => person !== null),
-      ownBirthday: ownProfile?.birthday_month && ownProfile.birthday_day
-        ? { month: ownProfile.birthday_month, day: ownProfile.birthday_day, visibility: ownVisibility as "private" | "community" }
-        : null,
-    };
+    return { birthdays };
   });
 
 export const saveCommunityBirthday = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator(birthdayInputSchema)
   .handler(async ({ data, context }) => {
-    await requireCommunityMember(context.userId, context.claims["email"]);
+    const { admin, profile } = await requireCommunityMember(context.userId, context.claims["email"]);
     const db = getCommunityAdminClient();
-    const { data: currentUser, error: currentUserError } = await db.auth.admin.getUserById(context.userId);
-    if (currentUserError) reportDatabaseError("birthday privacy lookup", currentUserError);
-    const { error: visibilityError } = await db.auth.admin.updateUserById(context.userId, {
-      user_metadata: {
-        ...(currentUser.user.user_metadata ?? {}),
-        birthday_visibility: data.visibility,
-      },
-    });
-    if (visibilityError) reportDatabaseError("birthday privacy update", visibilityError);
-    const { error } = await db
-      .from("community_profiles")
-      .update({ birthday_month: data.month, birthday_day: data.day })
-      .eq("user_id", context.userId);
-    if (error) reportDatabaseError("community birthday update", error);
+
+    if (profile) {
+      const { data: updated, error } = await db
+        .from("community_profiles")
+        .update({
+          birthday_month: data.month,
+          birthday_day: data.day,
+          birthday_public: data.isPublic,
+        })
+        .eq("user_id", context.userId)
+        .select("user_id")
+        .maybeSingle();
+      if (error) reportDatabaseError("community birthday update", error);
+      if (!updated) throw new Error("No encontramos tu perfil para guardar el cumpleaños.");
+    } else if (admin) {
+      const { data: authResult, error: authError } = await db.auth.admin.getUserById(context.userId);
+      if (authError) reportDatabaseError("administrator birthday account lookup", authError);
+      const email = authResult.user.email;
+      if (!email) throw new Error("No pudimos verificar el correo de tu cuenta.");
+      const fullName = typeof authResult.user.user_metadata?.full_name === "string"
+        ? authResult.user.user_metadata.full_name
+        : "Administración";
+      const { error } = await db.from("community_profiles").upsert({
+        user_id: context.userId,
+        email,
+        full_name: fullName,
+        application_message: "",
+        status: "approved",
+        birthday_month: data.month,
+        birthday_day: data.day,
+        birthday_public: data.isPublic,
+      }, { onConflict: "user_id" });
+      if (error) reportDatabaseError("administrator birthday save", error);
+    }
+
     return { ok: true };
   });
