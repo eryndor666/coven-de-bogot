@@ -129,11 +129,14 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthda
 
         {/* Signos zodiacales con glifos grandes y limpios, como en la referencia */}
         {zodiacSigns.map((sign) => {
-          const p = pointAt(ordinalDay(sign.month, sign.day), 163);
+          const day = ordinalDay(sign.month, sign.day);
+          const p = pointAt(day, 158);
+          const monthLabel = pointAt(day, 181);
           return (
             <g key={sign.name}>
-              <title>{sign.name}</title>
+              <title>{sign.name} · {MONTHS[sign.month - 1]}</title>
               <text x={p.x} y={p.y} fill="var(--primary)" fontSize="27" fontWeight="500" textAnchor="middle" dominantBaseline="central" fontFamily="'Noto Sans Symbols 2', 'DejaVu Sans', serif">{sign.symbol}</text>
+              <text x={monthLabel.x} y={monthLabel.y} fill="var(--foreground)" fontSize="8.5" fontWeight="600" letterSpacing=".7" textAnchor="middle" dominantBaseline="middle">{MONTHS[sign.month - 1].slice(0, 3).toUpperCase()}</text>
             </g>
           );
         })}
