@@ -321,49 +321,46 @@ export const saveCommunityAdminNote = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const getCommunityBirthdaySettings = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await requireCommunityMember(context.userId, context.claims["email"]);
+    const { data, error } = await getCommunityAdminClient()
+      .from("community_profiles")
+      .select("birthday_month, birthday_day, birthday_public")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (error) reportDatabaseError("own birthday settings lookup", error);
+    return {
+      month: data?.birthday_month ?? null,
+      day: data?.birthday_day ?? null,
+      isPublic: data?.birthday_public ?? false,
+    };
+  });
+
 export const getCommunityBirthdays = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await requireCommunityMember(context.userId, context.claims["email"]);
-    const db = getCommunityAdminClient();
-    const [{ data, error }, { data: adminRows, error: adminError }] = await Promise.all([
-      db
-        .from("community_profiles")
-        .select("user_id, status, full_name, birthday_month, birthday_day")
-        .not("birthday_month", "is", null)
-        .not("birthday_day", "is", null)
-        .order("birthday_month", { ascending: true })
-        .order("birthday_day", { ascending: true }),
-      db.from("page_admins").select("user_id"),
-    ]);
-    if (error) reportDatabaseError("community birthdays lookup", error);
-    if (adminError) reportDatabaseError("community birthday administrators lookup", adminError);
-
-    // La única fuente de cumpleaños es la fecha que cada persona registra en su perfil.
-    // La lista se limita a miembros aprobados y cuentas administradoras.
-    const adminIds = new Set((adminRows ?? []).map((admin) => admin.user_id));
-    const birthdays = (data ?? [])
-      .filter((person) => person.status === "approved" || adminIds.has(person.user_id))
-      .map((person) => ({
-        user_id: person.user_id,
-        full_name: person.full_name,
-        birthday_month: person.birthday_month!,
-        birthday_day: person.birthday_day!,
-      })) as CommunityBirthdayView[];
-
-    const { data: ownProfile, error: ownError } = await db
+    const { data, error } = await getCommunityAdminClient()
       .from("community_profiles")
-      .select("birthday_month, birthday_day")
-      .eq("user_id", context.userId)
-      .maybeSingle();
-    if (ownError) reportDatabaseError("own birthday lookup", ownError);
+      .select("user_id, full_name, birthday_month, birthday_day")
+      .eq("birthday_public", true)
+      .eq("status", "approved")
+      .not("birthday_month", "is", null)
+      .not("birthday_day", "is", null)
+      .order("birthday_month", { ascending: true })
+      .order("birthday_day", { ascending: true });
+    if (error) reportDatabaseError("community birthdays lookup", error);
 
-    return {
-      birthdays,
-      ownBirthday: ownProfile?.birthday_month && ownProfile.birthday_day
-        ? { month: ownProfile.birthday_month, day: ownProfile.birthday_day }
-        : null,
-    };
+    const birthdays = (data ?? []).map((person) => ({
+      user_id: person.user_id,
+      full_name: person.full_name,
+      birthday_month: person.birthday_month!,
+      birthday_day: person.birthday_day!,
+    })) as CommunityBirthdayView[];
+
+    return { birthdays };
   });
 
 export const saveCommunityBirthday = createServerFn({ method: "POST" })
@@ -376,7 +373,11 @@ export const saveCommunityBirthday = createServerFn({ method: "POST" })
     if (profile) {
       const { data: updated, error } = await db
         .from("community_profiles")
-        .update({ birthday_month: data.month, birthday_day: data.day })
+        .update({
+          birthday_month: data.month,
+          birthday_day: data.day,
+          birthday_public: data.isPublic,
+        })
         .eq("user_id", context.userId)
         .select("user_id")
         .maybeSingle();
@@ -398,6 +399,7 @@ export const saveCommunityBirthday = createServerFn({ method: "POST" })
         status: "approved",
         birthday_month: data.month,
         birthday_day: data.day,
+        birthday_public: data.isPublic,
       }, { onConflict: "user_id" });
       if (error) reportDatabaseError("administrator birthday save", error);
     }
