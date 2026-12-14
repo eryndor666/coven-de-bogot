@@ -31,7 +31,7 @@ function seasonForBirthday(month: number, day: number): Season {
 function seasonForSabbat(name: string): Season {
   if (["Yule", "Imbolc"].includes(name)) return "invierno";
   if (["Ostara", "Beltane"].includes(name)) return "primavera";
-  if (["Litha", "Lammas"].includes(name)) return "verano";
+  if (["Litha", "Lughnasadh"].includes(name)) return "verano";
   return "otono";
 }
 function SeasonalAtmosphere({ season }: { season: Season }) {
