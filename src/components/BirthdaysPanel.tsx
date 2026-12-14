@@ -44,6 +44,14 @@ function SeasonalAtmosphere({ season }: { season: Season }) {
   </div>;
 }
 
+function wandVariant(userId: string) {
+  // Asignación pseudoaleatoria estable: cada integrante conserva su varita.
+  let hash = 2166136261;
+  for (let index = 0; index < userId.length; index += 1) {
+    hash = Math.imul(hash ^ userId.charCodeAt(index), 16777619);
+  }
+  return (hash >>> 0) % 4;
+}
 function ordinalDay(month: number, day: number) {
   return MONTH_LENGTHS.slice(0, month - 1).reduce((sum, length) => sum + length, 0) + day;
 }
@@ -190,15 +198,48 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, onBirthdaySelect, selectedS
         <text x="280" y="286" textAnchor="middle" dominantBaseline="middle" fill="var(--primary)" stroke="url(#wheel-core)" strokeWidth="4" strokeLinejoin="round" paintOrder="stroke" fontSize="18" fontWeight="700" letterSpacing="1.6">AÑO</text>
         <text x="280" y="309" textAnchor="middle" dominantBaseline="middle" fill="var(--muted-foreground)" stroke="url(#wheel-core)" strokeWidth="3" strokeLinejoin="round" paintOrder="stroke" fontSize="8" fontWeight="600" letterSpacing="1.1">COVEN BOGOTÁ</text>
 
-        {/* Cumpleaños: marcadores y nombres legibles */}
-        {markers.map((person) => (
-          <g key={person.user_id} role="button" tabIndex={0} aria-label={"Ver ficha de " + person.full_name} className="wheel-selectable" onClick={() => onBirthdaySelect(person)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") onBirthdaySelect(person); }}>
-            <title>{person.full_name}: {birthdayDate(person.birthday_month, person.birthday_day)} · Abrir ficha</title>
-            <circle cx={person.x} cy={person.y} r="12" fill="var(--background)" stroke="var(--primary)" strokeWidth="2" />
-            <circle cx={person.x} cy={person.y} r="8" fill="var(--primary)" />
-            <circle cx={person.x} cy={person.y} r="3" fill="var(--primary-foreground)" />
-          </g>
-        ))}
+        {/* Cumpleaños: cada integrante tiene una varita mágica propia */}
+        {markers.map((person) => {
+          const wand = wandVariant(person.user_id);
+          return (
+            <g key={person.user_id} transform={`translate(${person.x} ${person.y})`} role="button" tabIndex={0} aria-label={"Ver ficha de " + person.full_name} className="wheel-selectable" onClick={() => onBirthdaySelect(person)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") onBirthdaySelect(person); }}>
+              <title>{person.full_name}: {birthdayDate(person.birthday_month, person.birthday_day)} · Abrir ficha</title>
+              <circle r="17" fill="var(--background)" fillOpacity=".94" stroke="var(--primary)" strokeOpacity=".65" strokeWidth="1.2" />
+              {wand === 0 ? (
+                <g>
+                  <path d="M-8 9 Q-2 2 7 -9" fill="none" stroke="#39213f" strokeWidth="4" strokeLinecap="round" />
+                  <path d="M-8 9 Q-2 2 7 -9" fill="none" stroke="#b99acb" strokeWidth="1.2" strokeLinecap="round" />
+                  <path d="M7 -14 Q10 -10 14 -10 Q10 -7 10 -3 Q7 -7 3 -7 Q7 -10 7 -14Z" fill="#d8b5f2" stroke="#704b8a" strokeWidth=".8" />
+                  <path d="M-11 -7 Q-7 -11 -3 -7 Q-7 -4 -11 -7Z" fill="none" stroke="#c7a4e5" strokeWidth="1.3" />
+                </g>
+              ) : null}
+              {wand === 1 ? (
+                <g>
+                  <path d="M-8 9 L7 -9" stroke="#bd9148" strokeWidth="2.8" strokeLinecap="round" />
+                  <path d="M7 -9 L10 -15 L13 -9 L19 -6 L13 -3 L10 3 L7 -3 L1 -6Z" fill="#fff0a8" stroke="#c89b45" strokeWidth="1" />
+                  <circle cx="-8" cy="9" r="2" fill="#f4d98a" />
+                  <path d="M-13 -5 L-11 -8 L-9 -5 L-6 -3 L-9 -1 L-11 2 L-13 -1 L-16 -3Z" fill="#fff4c4" />
+                </g>
+              ) : null}
+              {wand === 2 ? (
+                <g>
+                  <path d="M-9 9 Q-5 4 -2 1 Q1 -3 8 -10" fill="none" stroke="#302333" strokeWidth="4" strokeLinecap="round" />
+                  <path d="M-9 9 Q-5 4 -2 1 Q1 -3 8 -10" fill="none" stroke="#94709d" strokeWidth="1" strokeLinecap="round" />
+                  <path d="M8 -15 L10 -10 L15 -8 L10 -6 L8 -1 L6 -6 L1 -8 L6 -10Z" fill="#c9a4e8" stroke="#62416e" strokeWidth=".8" />
+                  <circle cx="-5" cy="5" r="1.5" fill="#e4c5a2" />
+                </g>
+              ) : null}
+              {wand === 3 ? (
+                <g>
+                  <path d="M-8 9 L7 -9" stroke="#a77b9f" strokeWidth="2.8" strokeLinecap="round" />
+                  <path d="M7 -9 L10 -16 L13 -9 L20 -6 L13 -3 L10 4 L7 -3 L0 -6Z" fill="#f8d9ed" stroke="#b77fae" strokeWidth="1" />
+                  <path d="M-13 -6 L-11 -10 L-9 -6 L-5 -4 L-9 -2 L-11 2 L-13 -2 L-17 -4Z" fill="#d9efff" />
+                  <circle cx="-8" cy="9" r="2" fill="#e8c4df" />
+                </g>
+              ) : null}
+            </g>
+          );
+        })}
       </svg>
       <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-2 text-[10px] uppercase tracking-wider text-muted-foreground">
         {SABBATS.map((sabbat) => <span key={sabbat.name}>{sabbat.name}</span>)}
