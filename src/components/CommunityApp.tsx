@@ -918,6 +918,10 @@ function AdminArea({
                 <div className="min-w-0">
                   <p className="font-medium text-foreground">{member.full_name}</p>
                   <p className="break-all text-sm text-muted-foreground">{member.email}</p>
+                  <details className="mt-3 w-full max-w-2xl">
+                    <summary className="cursor-pointer text-sm text-primary hover:underline">Editar cumpleaños y fotografía</summary>
+                    <div className="mt-3"><BirthdaySettingsForm userId={member.user_id} /></div>
+                  </details>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {statusLabel(member.status)} · {formatDate(member.created_at)}
                   </p>
