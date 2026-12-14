@@ -78,23 +78,23 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthda
       <svg viewBox="0 0 560 560" role="img" aria-label="Rueda del año con los cumpleaños ubicados según su día y mes" className="h-auto w-full overflow-visible">
         <defs>
           <radialGradient id="wheel-core">
-            <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity=".18" />
-            <stop offset="100%" stopColor="hsl(var(--background))" stopOpacity=".96" />
+            <stop offset="0%" stopColor="var(--primary)" stopOpacity=".18" />
+            <stop offset="100%" stopColor="var(--background)" stopOpacity=".96" />
           </radialGradient>
         </defs>
-        <circle cx="280" cy="280" r="260" fill="none" stroke="hsl(var(--primary))" strokeOpacity=".65" strokeWidth="2" />
-        <circle cx="280" cy="280" r="244" fill="none" stroke="hsl(var(--primary))" strokeOpacity=".45" strokeWidth="1.5" />
-        <circle cx="280" cy="280" r="222" fill="none" stroke="hsl(var(--border))" strokeWidth="1.5" />
-        <circle cx="280" cy="280" r="202" fill="none" stroke="hsl(var(--primary))" strokeOpacity=".65" strokeWidth="1.5" />
-        <circle cx="280" cy="280" r="188" fill="none" stroke="hsl(var(--border))" strokeWidth="1" />
+        <circle cx="280" cy="280" r="260" fill="none" stroke="var(--primary)" strokeOpacity=".65" strokeWidth="2" />
+        <circle cx="280" cy="280" r="244" fill="none" stroke="var(--primary)" strokeOpacity=".45" strokeWidth="1.5" />
+        <circle cx="280" cy="280" r="222" fill="none" stroke="var(--border)" strokeWidth="1.5" />
+        <circle cx="280" cy="280" r="202" fill="none" stroke="var(--primary)" strokeOpacity=".65" strokeWidth="1.5" />
+        <circle cx="280" cy="280" r="188" fill="none" stroke="var(--border)" strokeWidth="1" />
         {monthStarts.map((day, index) => {
           const inner = pointAt(day, 188);
           const outer = pointAt(day, 222);
           const middle = pointAt(day + MONTH_LENGTHS[index] / 2, 205);
           return (
             <g key={MONTHS[index]} role="button" tabIndex={0} aria-label={`Ver ${MONTHS[index]} y su estación`} className="wheel-selectable" onClick={() => onSeasonSelect(seasonForMonth(index + 1), MONTHS[index])} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") onSeasonSelect(seasonForMonth(index + 1), MONTHS[index]); }}>
-              <line x1={inner.x} y1={inner.y} x2={outer.x} y2={outer.y} stroke="hsl(var(--border))" strokeWidth="1" />
-              <text x={middle.x} y={middle.y} fill="hsl(var(--foreground))" fontSize="11" textAnchor="middle" dominantBaseline="middle" letterSpacing="1">{MONTHS[index].slice(0, 3).toUpperCase()}</text>
+              <line x1={inner.x} y1={inner.y} x2={outer.x} y2={outer.y} stroke="var(--border)" strokeWidth="1" />
+              <text x={middle.x} y={middle.y} fill="var(--foreground)" fontSize="11" textAnchor="middle" dominantBaseline="middle" letterSpacing="1">{MONTHS[index].slice(0, 3).toUpperCase()}</text>
             </g>
           );
         })}
@@ -103,24 +103,24 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthda
           const dot = pointAt(sabbat.day, 226);
           return (
             <g key={sabbat.name} role="button" tabIndex={0} aria-label={`Ver ${sabbat.name}`} aria-pressed={selectedSabbat === sabbat.name} className="wheel-selectable" onClick={() => onSeasonSelect(seasonForSabbat(sabbat.name), sabbat.name)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") onSeasonSelect(seasonForSabbat(sabbat.name), sabbat.name); }}>
-              <circle cx={dot.x} cy={dot.y} r="3.5" fill="hsl(var(--primary))" />
-              <text x={p.x} y={p.y} fill="hsl(var(--primary))" fontSize="11" fontWeight="600" textAnchor="middle" dominantBaseline="middle">{sabbat.name}</text>
-              <text x={p.x} y={p.y + 12} fill="hsl(var(--muted-foreground))" fontSize="8" textAnchor="middle">{sabbat.date}</text>
+              <circle cx={dot.x} cy={dot.y} r="3.5" fill="var(--primary)" />
+              <text x={p.x} y={p.y} fill="var(--primary)" fontSize="11" fontWeight="600" textAnchor="middle" dominantBaseline="middle">{sabbat.name}</text>
+              <text x={p.x} y={p.y + 12} fill="var(--muted-foreground)" fontSize="8" textAnchor="middle">{sabbat.date}</text>
             </g>
           );
         })}
-        <circle cx="280" cy="280" r="145" fill="url(#wheel-core)" stroke="hsl(var(--primary))" strokeOpacity=".65" strokeWidth="1.5" />
-        <circle cx="280" cy="280" r="126" fill="none" stroke="hsl(var(--primary))" strokeOpacity=".3" />
-        <path d="M280 163 L311 253 L405 253 L329 308 L358 400 L280 344 L202 400 L231 308 L155 253 L249 253 Z" fill="none" stroke="hsl(var(--primary))" strokeWidth="2.2" strokeLinejoin="round" opacity=".8" />
-        <circle cx="280" cy="280" r="4" fill="hsl(var(--primary))" />
-        <text x="280" y="270" textAnchor="middle" fill="hsl(var(--foreground))" fontSize="13" letterSpacing="2">RUEDA DEL</text>
-        <text x="280" y="291" textAnchor="middle" fill="hsl(var(--foreground))" fontSize="17" fontWeight="600" letterSpacing="2">AÑO</text>
-        <text x="280" y="311" textAnchor="middle" fill="hsl(var(--muted-foreground))" fontSize="9" letterSpacing="1.5">COVEN BOGOTÁ</text>
+        <circle cx="280" cy="280" r="145" fill="url(#wheel-core)" stroke="var(--primary)" strokeOpacity=".65" strokeWidth="1.5" />
+        <circle cx="280" cy="280" r="126" fill="none" stroke="var(--primary)" strokeOpacity=".3" />
+        <path d="M280 163 L311 253 L405 253 L329 308 L358 400 L280 344 L202 400 L231 308 L155 253 L249 253 Z" fill="none" stroke="var(--primary)" strokeWidth="2.2" strokeLinejoin="round" opacity=".8" />
+        <circle cx="280" cy="280" r="4" fill="var(--primary)" />
+        <text x="280" y="270" textAnchor="middle" fill="var(--foreground)" fontSize="13" letterSpacing="2">RUEDA DEL</text>
+        <text x="280" y="291" textAnchor="middle" fill="var(--foreground)" fontSize="17" fontWeight="600" letterSpacing="2">AÑO</text>
+        <text x="280" y="311" textAnchor="middle" fill="var(--muted-foreground)" fontSize="9" letterSpacing="1.5">COVEN BOGOTÁ</text>
         {markers.map((person) => (
           <g key={person.user_id}>
             <title>{person.full_name}: {birthdayDate(person.birthday_month, person.birthday_day)}</title>
-            <circle cx={person.x} cy={person.y} r="10" fill="hsl(var(--primary))" stroke="hsl(var(--background))" strokeWidth="2" />
-            <text x={person.x} y={person.y + 3} fill="hsl(var(--primary-foreground))" fontSize="7" fontWeight="700" textAnchor="middle">{initials(person.full_name)}</text>
+            <circle cx={person.x} cy={person.y} r="10" fill="var(--primary)" stroke="var(--background)" strokeWidth="2" />
+            <text x={person.x} y={person.y + 3} fill="var(--primary-foreground)" fontSize="7" fontWeight="700" textAnchor="middle">{initials(person.full_name)}</text>
           </g>
         ))}
       </svg>
