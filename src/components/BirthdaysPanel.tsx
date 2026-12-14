@@ -180,9 +180,9 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthda
         {/* Placa central opaca para que el título no quede atravesado por las líneas del pentáculo */}
         <circle cx="280" cy="280" r="61" fill="var(--background)" stroke="var(--primary)" strokeWidth="1.8" />
         <circle cx="280" cy="280" r="54" fill="none" stroke="var(--primary)" strokeOpacity=".35" strokeWidth="1" />
-        <text x="280" y="263" textAnchor="middle" dominantBaseline="middle" fill="var(--foreground)" fontSize="12" fontWeight="500" letterSpacing="1.8">RUEDA DEL</text>
-        <text x="280" y="286" textAnchor="middle" dominantBaseline="middle" fill="var(--primary)" fontSize="23" fontWeight="700" letterSpacing="2">AÑO</text>
-        <text x="280" y="309" textAnchor="middle" dominantBaseline="middle" fill="var(--muted-foreground)" fontSize="9.5" fontWeight="600" letterSpacing="1.4">COVEN BOGOTÁ</text>
+        <text x="280" y="263" textAnchor="middle" dominantBaseline="middle" fill="var(--foreground)" fontSize="10" fontWeight="500" letterSpacing="1.5">RUEDA DEL</text>
+        <text x="280" y="286" textAnchor="middle" dominantBaseline="middle" fill="var(--primary)" fontSize="18" fontWeight="700" letterSpacing="1.6">AÑO</text>
+        <text x="280" y="309" textAnchor="middle" dominantBaseline="middle" fill="var(--muted-foreground)" fontSize="8" fontWeight="600" letterSpacing="1.1">COVEN BOGOTÁ</text>
 
         {/* Cumpleaños: marcadores y nombres legibles */}
         {markers.map((person) => (
