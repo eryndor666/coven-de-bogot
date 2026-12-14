@@ -152,11 +152,11 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthda
               <circle r="15.5" fill="var(--background)" stroke="var(--primary)" strokeOpacity=".72" strokeWidth="1.2" />
               <g clipPath={"url(#moon-clip-" + index + ")"}>
                 <circle r="13" fill="var(--primary)" />
-                {phase.shadow === "full" ? <circle r="13" fill="var(--foreground)" /> : null}
+                {phase.shadow === "full" ? <circle r="13" fill="var(--background)" /> : null}
                 {phase.shadow === "crescent-waxing" ? <circle cx="-7" r="13" fill="var(--background)" /> : null}
                 {phase.shadow === "half-waxing" ? <path d="M0 -13 A13 13 0 0 0 0 13 L0 -13Z" fill="var(--background)" /> : null}
-                {phase.shadow === "gibbous-waxing" ? <path d="M-13 -13 A13 13 0 0 0 -13 13 Q-3 0 -13 -13Z" fill="var(--background)" /> : null}
-                {phase.shadow === "gibbous-waning" ? <path d="M13 -13 A13 13 0 0 1 13 13 Q3 0 13 -13Z" fill="var(--background)" /> : null}
+                {phase.shadow === "gibbous-waxing" ? <path d="M0 -13 A13 13 0 0 0 0 13 A8 13 0 0 1 0 -13Z" fill="var(--background)" /> : null}
+                {phase.shadow === "gibbous-waning" ? <path d="M0 -13 A13 13 0 0 1 0 13 A8 13 0 0 0 0 -13Z" fill="var(--background)" /> : null}
                 {phase.shadow === "half-waning" ? <path d="M0 -13 A13 13 0 0 1 0 13 L0 -13Z" fill="var(--background)" /> : null}
                 {phase.shadow === "crescent-waning" ? <circle cx="7" r="13" fill="var(--background)" /> : null}
               </g>
