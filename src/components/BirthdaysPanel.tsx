@@ -124,7 +124,7 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthda
           { name: "Luna menguante", symbol: "◗" },
         ].map((phase, index) => {
           const p = pointAt(index * 365 / 8, 231);
-          return <g key={phase.name}><title>{phase.name}</title><text x={p.x} y={p.y} fill="var(--foreground)" fontSize="10" textAnchor="middle" dominantBaseline="middle">{phase.symbol}</text></g>;
+          return <g key={phase.name}><title>{phase.name}</title><circle cx={p.x} cy={p.y} r="14" fill="var(--background)" fillOpacity=".92" stroke="var(--primary)" strokeOpacity=".65" strokeWidth="1.2" /><text x={p.x} y={p.y} fill="var(--foreground)" fontSize="23" fontWeight="600" textAnchor="middle" dominantBaseline="central">{phase.symbol}</text></g>;
         })}
         {SABBATS.map((sabbat) => {
           const p = pointAt(sabbat.day, 252);
@@ -146,8 +146,13 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthda
         {markers.map((person) => (
           <g key={person.user_id}>
             <title>{person.full_name}: {birthdayDate(person.birthday_month, person.birthday_day)}</title>
-            <circle cx={person.x} cy={person.y} r="10" fill="var(--primary)" stroke="var(--background)" strokeWidth="2" />
-            <text x={person.x} y={person.y + 3} fill="var(--primary-foreground)" fontSize="7" fontWeight="700" textAnchor="middle">{initials(person.full_name)}</text>
+            <circle cx={person.x} cy={person.y} r="7" fill="var(--primary)" stroke="var(--background)" strokeWidth="2" />
+            <text x={person.x} y={person.y + 3} fill="var(--primary-foreground)" fontSize="6" fontWeight="700" textAnchor="middle">{initials(person.full_name)}</text>
+            {(() => {
+              const label = pointAt(ordinalDay(person.birthday_month, person.birthday_day), 194 + (person.index % 2) * 10);
+              const anchor = label.x >= 280 ? "start" : "end";
+              return <text x={label.x} y={label.y} dx={anchor === "start" ? 7 : -7} fill="var(--foreground)" fontSize="12" fontWeight="700" textAnchor={anchor} dominantBaseline="middle" paintOrder="stroke" stroke="var(--background)" strokeWidth="4" strokeLinejoin="round">{person.full_name}</text>;
+            })()}
           </g>
         ))}
       </svg>
