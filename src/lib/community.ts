@@ -55,7 +55,9 @@ export type CommunityProfile = {
   status: MembershipStatus;
   birthday_month: number | null;
   birthday_day: number | null;
-  birthday_public: boolean;\n  birthday_visibility?: "members" | "admins";\n  avatar_path?: string | null;
+  birthday_public: boolean;
+  birthday_visibility?: "members" | "admins";
+  avatar_path?: string | null;
   created_at: string;
 };
 
