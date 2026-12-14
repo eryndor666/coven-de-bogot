@@ -22,7 +22,7 @@ const SABBATS = [
 const SEASON_INFO = {
   invierno: { title: "Invierno · Yule e Imbolc", subtitle: "El descanso de la tierra y el regreso de la luz", particles: ["❄", "✧", "❅"], festival: "La quietud también es parte del ciclo." },
   primavera: { title: "Primavera · Ostara y Beltane", subtitle: "La tierra despierta, florece y renace", particles: ["✿", "❀", "✧"], festival: "La vida brota y llena el círculo de color." },
-  verano: { title: "Verano · Litha y Lammas", subtitle: "La plenitud del sol y la primera cosecha", particles: ["✦", "☼", "✧"], festival: "La luz alcanza su fuerza y madura la cosecha." },
+  verano: { title: "Verano · Litha y Lughnasadh", subtitle: "La plenitud del sol y la primera cosecha", particles: ["✦", "☼", "✧"], festival: "La luz alcanza su fuerza y madura la cosecha." },
   otono: { title: "Otoño · Mabon y Samhain", subtitle: "La cosecha, el umbral y la memoria", particles: ["❧", "✦", "❋"], festival: "La naturaleza se recoge y honra lo que termina." },
 } as const;
 function seasonForBirthday(month: number, day: number): Season {
@@ -278,7 +278,7 @@ export function BirthdaysPanel() {
               </ol>
             ) : (
               <p className="mt-5 border border-dashed border-border bg-background/40 p-6 text-center text-base leading-relaxed text-muted-foreground">
-                Todavía no hay cumpleaños visibles. Los nombres aparecerán aquí y en el calendario cuando una persona integrante registre su fecha y active la opción de compartirla públicamente.
+                Todavía no hay cumpleaños visibles. Los nombres aparecerán aquí y en el calendario cuando una persona integrante registre su fecha y elija compartirla con todos los integrantes.
               </p>
             )}
           </section>
@@ -289,10 +289,10 @@ export function BirthdaysPanel() {
           <section role="dialog" aria-modal="true" aria-labelledby="birthday-card-name" className={`seasonal-birthday-card seasonal-birthday-card--${seasonForBirthday(selectedBirthday.birthday_month, selectedBirthday.birthday_day)} relative w-full max-w-md overflow-hidden border border-primary/70 bg-card p-7 text-center shadow-2xl`} onClick={(event) => event.stopPropagation()}>
             <button type="button" aria-label="Cerrar ficha" onClick={() => setSelectedBirthday(null)} className="absolute right-3 top-3 z-20 border border-border px-3 py-1 text-sm text-muted-foreground hover:text-foreground">✕</button>
             <div className="seasonal-crown mb-5 flex items-center justify-center gap-2 text-2xl text-primary" aria-hidden="true">
-              {seasonForMonth(selectedBirthday.birthday_month) === "primavera" ? "✿ ❀ ✿ ❁ ✿" : null}
-              {seasonForMonth(selectedBirthday.birthday_month) === "verano" ? "✺ ✿ ☼ ✿ ✺" : null}
-              {seasonForMonth(selectedBirthday.birthday_month) === "otono" ? "❧ ✦ ❧ ✦ ❧" : null}
-              {seasonForMonth(selectedBirthday.birthday_month) === "invierno" ? "❄ ✧ ❅ ✧ ❄" : null}
+              {seasonForBirthday(selectedBirthday.birthday_month, selectedBirthday.birthday_day) === "primavera" ? "✿ ❀ ✿ ❁ ✿" : null}
+              {seasonForBirthday(selectedBirthday.birthday_month, selectedBirthday.birthday_day) === "verano" ? "✺ ✿ ☼ ✿ ✺" : null}
+              {seasonForBirthday(selectedBirthday.birthday_month, selectedBirthday.birthday_day) === "otono" ? "❧ ✦ ❧ ✦ ❧" : null}
+              {seasonForBirthday(selectedBirthday.birthday_month, selectedBirthday.birthday_day) === "invierno" ? "❄ ✧ ❅ ✧ ❄" : null}
             </div>
             <div className="mx-auto flex size-36 items-center justify-center overflow-hidden rounded-full border-2 border-primary bg-background shadow-[0_0_30px_hsl(var(--primary)/.2)]">
               {selectedBirthday.avatar_url ? <img src={selectedBirthday.avatar_url} alt={`Fotografía de ${selectedBirthday.full_name}`} className="size-full object-cover" /> : <span className="font-display text-5xl text-primary">{selectedBirthday.full_name.trim().charAt(0).toLocaleUpperCase("es-CO")}</span>}
