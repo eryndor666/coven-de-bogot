@@ -287,6 +287,26 @@ export function BirthdaysPanel() {
           </section>
         </section>
       </div>
+      {selectedBirthday ? (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" role="presentation" onClick={() => setSelectedBirthday(null)}>
+          <section role="dialog" aria-modal="true" aria-labelledby="birthday-card-name" className={`seasonal-birthday-card seasonal-birthday-card--${seasonForMonth(selectedBirthday.birthday_month)} relative w-full max-w-md overflow-hidden border border-primary/70 bg-card p-7 text-center shadow-2xl`} onClick={(event) => event.stopPropagation()}>
+            <button type="button" aria-label="Cerrar ficha" onClick={() => setSelectedBirthday(null)} className="absolute right-3 top-3 z-20 border border-border px-3 py-1 text-sm text-muted-foreground hover:text-foreground">✕</button>
+            <div className="seasonal-crown mb-5 flex items-center justify-center gap-2 text-2xl text-primary" aria-hidden="true">
+              {seasonForMonth(selectedBirthday.birthday_month) === "primavera" ? "✿ ❀ ✿ ❁ ✿" : null}
+              {seasonForMonth(selectedBirthday.birthday_month) === "verano" ? "✺ ✿ ☼ ✿ ✺" : null}
+              {seasonForMonth(selectedBirthday.birthday_month) === "otono" ? "❧ ✦ ❧ ✦ ❧" : null}
+              {seasonForMonth(selectedBirthday.birthday_month) === "invierno" ? "❄ ✧ ❅ ✧ ❄" : null}
+            </div>
+            <div className="mx-auto flex size-36 items-center justify-center overflow-hidden rounded-full border-2 border-primary bg-background shadow-[0_0_30px_hsl(var(--primary)/.2)]">
+              {selectedBirthday.avatar_url ? <img src={selectedBirthday.avatar_url} alt={`Fotografía de ${selectedBirthday.full_name}`} className="size-full object-cover" /> : <span className="font-display text-5xl text-primary">{selectedBirthday.full_name.trim().charAt(0).toLocaleUpperCase("es-CO")}</span>}
+            </div>
+            <p className="mt-6 text-xs uppercase tracking-[0.35em] text-primary">Una vuelta más al sol</p>
+            <h3 id="birthday-card-name" className="mt-2 break-words font-display text-3xl text-foreground">{selectedBirthday.full_name}</h3>
+            <p className="mt-3 font-display text-xl text-primary">{birthdayDate(selectedBirthday.birthday_month, selectedBirthday.birthday_day)}</p>
+            <div className="mt-5 flex items-center justify-center gap-3 text-primary/80" aria-hidden="true"><span>✧</span><span className="text-2xl">☽</span><span>✧</span></div>
+          </section>
+        </div>
+      ) : null}
     </section>
   );
 }
