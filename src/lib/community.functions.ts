@@ -350,23 +350,33 @@ export const getCommunityBirthdays = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await requireCommunityMember(context.userId, context.claims["email"]);
-    const { data, error } = await getCommunityAdminClient()
+    const db = getCommunityAdminClient();
+    const { data: adminRows, error: adminsError } = await db
+      .from("page_admins")
+      .select("user_id");
+    if (adminsError) reportDatabaseError("community birthday administrator lookup", adminsError);
+    const adminIds = new Set((adminRows ?? []).map((admin) => admin.user_id));
+
+    const { data, error } = await db
       .from("community_profiles")
-      .select("user_id, full_name, birthday_month, birthday_day")
+      .select("user_id, full_name, birthday_month, birthday_day, status")
       .eq("birthday_public", true)
-      .eq("status", "approved")
       .not("birthday_month", "is", null)
       .not("birthday_day", "is", null)
       .order("birthday_month", { ascending: true })
       .order("birthday_day", { ascending: true });
     if (error) reportDatabaseError("community birthdays lookup", error);
 
-    const birthdays = (data ?? []).map((person) => ({
-      user_id: person.user_id,
-      full_name: person.full_name,
-      birthday_month: person.birthday_month!,
-      birthday_day: person.birthday_day!,
-    })) as CommunityBirthdayView[];
+    // Administrators are not ordinary membership applications: their public
+    // birthdays remain visible even if their profile status is "pending".
+    const birthdays = (data ?? [])
+      .filter((person) => person.status === "approved" || adminIds.has(person.user_id))
+      .map((person) => ({
+        user_id: person.user_id,
+        full_name: person.full_name,
+        birthday_month: person.birthday_month!,
+        birthday_day: person.birthday_day!,
+      })) as CommunityBirthdayView[];
 
     return { birthdays };
   });
