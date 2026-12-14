@@ -331,53 +331,69 @@ export const saveCommunityAdminNote = createServerFn({ method: "POST" })
 
 export const getCommunityBirthdaySettings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    await requireCommunityMember(context.userId, context.claims["email"]);
-    const { data, error } = await getCommunityAdminClient()
+  .validator(z.object({ userId: z.uuid().optional() }).optional())
+  .handler(async ({ data, context }) => {
+    const { admin } = await requireCommunityMember(context.userId, context.claims["email"]);
+    const targetUserId = data?.userId ?? context.userId;
+    if (targetUserId !== context.userId && !admin) throw new Error("No tienes permiso para editar este perfil.");
+    const db = getCommunityAdminClient();
+    const { data: profile, error } = await db
       .from("community_profiles")
-      .select("birthday_month, birthday_day, birthday_public")
-      .eq("user_id", context.userId)
+      .select("birthday_month, birthday_day, birthday_visibility, avatar_path")
+      .eq("user_id", targetUserId)
       .maybeSingle();
-    if (error) reportDatabaseError("own birthday settings lookup", error);
+    if (error) reportDatabaseError("birthday settings lookup", error);
+    let avatarUrl: string | null = null;
+    if (profile?.avatar_path) {
+      const { data: signed, error: signedError } = await db.storage
+        .from("community-birthday-avatars")
+        .createSignedUrl(profile.avatar_path, 60 * 30);
+      if (signedError) reportDatabaseError("birthday avatar signing", signedError);
+      avatarUrl = signed.signedUrl;
+    }
     return {
-      month: data?.birthday_month ?? null,
-      day: data?.birthday_day ?? null,
-      isPublic: data?.birthday_public ?? false,
+      month: profile?.birthday_month ?? null,
+      day: profile?.birthday_day ?? null,
+      visibility: profile?.birthday_visibility ?? "admins",
+      avatarPath: profile?.avatar_path ?? null,
+      avatarUrl,
     };
   });
 
 export const getCommunityBirthdays = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await requireCommunityMember(context.userId, context.claims["email"]);
+    const { admin } = await requireCommunityMember(context.userId, context.claims["email"]);
     const db = getCommunityAdminClient();
-    const { data: adminRows, error: adminsError } = await db
-      .from("page_admins")
-      .select("user_id");
-    if (adminsError) reportDatabaseError("community birthday administrator lookup", adminsError);
-    const adminIds = new Set((adminRows ?? []).map((admin) => admin.user_id));
-
     const { data, error } = await db
       .from("community_profiles")
-      .select("user_id, full_name, birthday_month, birthday_day, status")
-      .eq("birthday_public", true)
+      .select("user_id, full_name, birthday_month, birthday_day, birthday_visibility, avatar_path, status")
       .not("birthday_month", "is", null)
       .not("birthday_day", "is", null)
       .order("birthday_month", { ascending: true })
       .order("birthday_day", { ascending: true });
     if (error) reportDatabaseError("community birthdays lookup", error);
 
-    // Administrators are not ordinary membership applications: their public
-    // birthdays remain visible even if their profile status is "pending".
-    const birthdays = (data ?? [])
-      .filter((person) => person.status === "approved" || adminIds.has(person.user_id))
-      .map((person) => ({
-        user_id: person.user_id,
-        full_name: person.full_name,
-        birthday_month: person.birthday_month!,
-        birthday_day: person.birthday_day!,
-      })) as CommunityBirthdayView[];
-
+    const birthdays = await Promise.all((data ?? [])
+      .filter((person) => (person.status === "approved" || awaitIsAdmin(person.user_id)) &&
+        (admin || person.birthday_visibility === "members"))
+      .map(async (person) => {
+        let avatarUrl: string | null = null;
+        if (person.avatar_path) {
+          const { data: signed, error: signedError } = await db.storage
+            .from("community-birthday-avatars")
+            .createSignedUrl(person.avatar_path, 60 * 30);
+          if (signedError) reportDatabaseError("community birthday avatar signing", signedError);
+          avatarUrl = signed.signedUrl;
+        }
+        return {
+          user_id: person.user_id,
+          full_name: person.full_name,
+          birthday_month: person.birthday_month!,
+          birthday_day: person.birthday_day!,
+          avatar_url: avatarUrl,
+        };
+      }));
     return { birthdays };
   });
 
@@ -385,23 +401,27 @@ export const saveCommunityBirthday = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator(birthdayInputSchema)
   .handler(async ({ data, context }) => {
-    const { admin, profile } = await requireCommunityMember(context.userId, context.claims["email"]);
+    const { admin } = await requireCommunityMember(context.userId, context.claims["email"]);
+    const targetUserId = data.userId ?? context.userId;
+    if (targetUserId !== context.userId && !admin) throw new Error("No tienes permiso para editar este perfil.");
     const db = getCommunityAdminClient();
-
-    if (profile) {
-      const { data: updated, error } = await db
-        .from("community_profiles")
-        .update({
-          birthday_month: data.month,
-          birthday_day: data.day,
-          birthday_public: data.isPublic,
-        })
-        .eq("user_id", context.userId)
-        .select("user_id")
-        .maybeSingle();
+    const { data: target, error: targetError } = await db
+      .from("community_profiles")
+      .select("user_id")
+      .eq("user_id", targetUserId)
+      .maybeSingle();
+    if (targetError) reportDatabaseError("birthday target lookup", targetError);
+    if (!target && targetUserId !== context.userId) throw new Error("No encontramos el perfil que deseas editar.");
+    const visibility = data.visibility;
+    if (target) {
+      const { error } = await db.from("community_profiles").update({
+        birthday_month: data.month,
+        birthday_day: data.day,
+        birthday_visibility: visibility,
+        birthday_public: visibility === "members",
+      }).eq("user_id", targetUserId);
       if (error) reportDatabaseError("community birthday update", error);
-      if (!updated) throw new Error("No encontramos tu perfil para guardar el cumpleaños.");
-    } else if (admin) {
+    } else if (admin && targetUserId === context.userId) {
       const { data: authResult, error: authError } = await db.auth.admin.getUserById(context.userId);
       if (authError) reportDatabaseError("administrator birthday account lookup", authError);
       const email = authResult.user.email;
@@ -410,17 +430,28 @@ export const saveCommunityBirthday = createServerFn({ method: "POST" })
         ? authResult.user.user_metadata.full_name
         : "Administración";
       const { error } = await db.from("community_profiles").upsert({
-        user_id: context.userId,
-        email,
-        full_name: fullName,
-        application_message: "",
-        status: "approved",
-        birthday_month: data.month,
-        birthday_day: data.day,
-        birthday_public: data.isPublic,
+        user_id: context.userId, email, full_name: fullName, application_message: "",
+        status: "approved", birthday_month: data.month, birthday_day: data.day,
+        birthday_visibility: visibility, birthday_public: visibility === "members",
       }, { onConflict: "user_id" });
       if (error) reportDatabaseError("administrator birthday save", error);
     }
+    return { ok: true };
+  });
 
+export const saveCommunityBirthdayAvatar = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(z.object({ userId: z.uuid().optional(), avatarPath: z.string().min(1).max(500).nullable() }))
+  .handler(async ({ data, context }) => {
+    const { admin } = await requireCommunityMember(context.userId, context.claims["email"]);
+    const targetUserId = data.userId ?? context.userId;
+    if (targetUserId !== context.userId && !admin) throw new Error("No tienes permiso para editar este perfil.");
+    if (data.avatarPath && !data.avatarPath.startsWith(targetUserId + "/")) {
+      throw new Error("La ruta de la fotografía no es válida.");
+    }
+    const db = getCommunityAdminClient();
+    const { error } = await db.from("community_profiles")
+      .update({ avatar_path: data.avatarPath }).eq("user_id", targetUserId);
+    if (error) reportDatabaseError("community birthday avatar update", error);
     return { ok: true };
   });
