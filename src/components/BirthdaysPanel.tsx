@@ -72,7 +72,7 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthda
   });
 
   return (
-    <div className="mx-auto w-full max-w-[620px]">
+    <div className="mx-auto w-full max-w-[920px]">
       <svg viewBox="0 0 560 560" role="img" aria-label="Rueda del año con los cumpleaños ubicados según su día y mes" className="h-auto w-full overflow-visible">
         <defs>
           <radialGradient id="wheel-core">
@@ -201,26 +201,26 @@ export function BirthdaysPanel() {
         <h2 className="mt-4 text-3xl text-foreground sm:text-4xl">La Rueda del Año · Cumpleaños del Coven</h2>
         <p className="mt-3 max-w-3xl text-muted-foreground">Inspirada en la rueda pagana del año: cada cumpleaños se sitúa en el tramo que le corresponde según su día y mes, junto a los ciclos y festividades estacionales. Los marcadores muestran las iniciales; consulta la lista para encontrar cada nombre. Solo aparecen las fechas que los integrantes registran voluntariamente.</p>
       </div>
-      <div className="relative z-10 grid items-start gap-8 xl:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)]">
-        <section className="border border-border bg-card/60 p-4 sm:p-6">
-          <div className="mb-3 flex items-center justify-center gap-2 text-xs uppercase tracking-[0.22em] text-primary"><Sparkles className="size-4" /> El ciclo de nuestras vueltas al sol</div>
-          <div className="mb-4 text-center"><h3 className="font-display text-xl text-foreground">{SEASON_INFO[selectedSeason].title}</h3><p className="text-sm text-muted-foreground">{selectedSabbat} · {SEASON_INFO[selectedSeason].subtitle}</p><p className="mt-1 text-xs text-muted-foreground">{SEASON_INFO[selectedSeason].festival}</p></div>
+      <div className="relative z-10 flex flex-col gap-8">
+        <section className="w-full border border-border bg-card/60 p-3 sm:p-6 lg:p-8">
+          <div className="mb-4 flex items-center justify-center gap-2 text-sm uppercase tracking-[0.22em] text-primary sm:text-base"><Sparkles className="size-4" /> El ciclo de nuestras vueltas al sol</div>
+          <div className="mb-4 text-center"><h3 className="font-display text-2xl text-foreground sm:text-3xl">{SEASON_INFO[selectedSeason].title}</h3><p className="text-base text-muted-foreground sm:text-lg">{selectedSabbat} · {SEASON_INFO[selectedSeason].subtitle}</p><p className="mt-1 text-xs text-muted-foreground">{SEASON_INFO[selectedSeason].festival}</p></div>
           {loading ? <p className="py-16 text-center text-muted-foreground">Consultando la rueda...</p> : <WheelOfTheYear birthdays={birthdays} onSeasonSelect={selectSeason} selectedSabbat={selectedSabbat} />}
         </section>
-        <div className="space-y-6">
+        <div className="w-full">
           {notice ? <p role="status" className="mb-4 text-sm text-muted-foreground">{notice}</p> : null}
 
-          <section className="border border-border bg-card/50 p-6">
+          <section className="w-full border border-border bg-card/50 p-5 sm:p-7">
             <div className="flex items-center gap-3">
               <CalendarDays className="size-5 text-primary" aria-hidden="true" />
-              <h3 className="font-display text-lg text-foreground">Próximas vueltas al sol</h3>
+              <h3 className="font-display text-xl text-foreground sm:text-2xl">Próximas vueltas al sol</h3>
             </div>
             {loading ? <p className="mt-5 text-muted-foreground">Consultando el calendario...</p> : upcoming.length ? (
-              <ol className="mt-5 divide-y divide-border">
+              <ol className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {upcoming.map((person) => (
-                  <li key={person.user_id} className="flex items-center justify-between gap-4 py-4">
-                    <span className="text-foreground">{person.full_name}</span>
-                    <span className="shrink-0 font-display text-sm text-primary">{birthdayDate(person.birthday_month, person.birthday_day)}</span>
+                  <li key={person.user_id} className="flex min-h-20 items-center justify-between gap-4 border border-border bg-background/60 px-4 py-4 sm:px-5">
+                    <span className="min-w-0 text-base font-medium text-foreground sm:text-lg">{person.full_name}</span>
+                    <span className="shrink-0 font-display text-base text-primary sm:text-lg">{birthdayDate(person.birthday_month, person.birthday_day)}</span>
                   </li>
                 ))}
               </ol>
