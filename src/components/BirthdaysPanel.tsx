@@ -112,7 +112,6 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthda
         <circle cx="280" cy="280" r="260" fill="none" stroke="var(--primary)" strokeOpacity=".8" strokeWidth="2.2" />
         <circle cx="280" cy="280" r="244" fill="none" stroke="var(--primary)" strokeOpacity=".55" strokeWidth="1.5" />
         <circle cx="280" cy="280" r="222" fill="none" stroke="var(--border)" strokeWidth="1.5" />
-        <circle cx="280" cy="280" r="202" fill="none" stroke="var(--primary)" strokeOpacity=".65" strokeWidth="1.5" />
         <circle cx="280" cy="280" r="188" fill="none" stroke="var(--border)" strokeWidth="1" />
 
         {/* Meses: divisiones y nombres alrededor del círculo */}
@@ -168,7 +167,6 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthda
           if (rotation > 90 && rotation < 270) rotation += 180;
           return (
             <g key={sabbat.name} role="button" tabIndex={0} aria-label={"Ver " + sabbat.name + " · " + sabbat.date} aria-pressed={selectedSabbat === sabbat.name} className="wheel-selectable" onClick={() => onSeasonSelect(seasonForSabbat(sabbat.name), sabbat.name)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") onSeasonSelect(seasonForSabbat(sabbat.name), sabbat.name); }}>
-              <circle cx={p.x} cy={p.y} r="3.2" fill="var(--primary)" />
               <text x={p.x} y={p.y} transform={"rotate(" + rotation + " " + p.x + " " + p.y + ")"} fill="var(--primary)" fontSize="15" fontWeight="600" letterSpacing=".5" textAnchor="middle" dominantBaseline="middle">{sabbat.name}</text>
               <title>{sabbat.name} · {sabbat.date}</title>
             </g>
@@ -178,7 +176,7 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthda
         {/* Centro y pentáculo conservados */}
         <circle cx="280" cy="280" r="145" fill="url(#wheel-core)" stroke="var(--primary)" strokeOpacity=".65" strokeWidth="1.5" />
         <circle cx="280" cy="280" r="126" fill="none" stroke="var(--primary)" strokeOpacity=".3" />
-        <path d="M280 163 L311 253 L405 253 L329 308 L358 400 L280 344 L202 400 L231 308 L155 253 L249 253 Z" fill="none" stroke="var(--primary)" strokeWidth="2.2" strokeLinejoin="round" opacity=".8" />
+        <path d="M280 150 L356.4 385.3 L156.4 240 L403.6 240 L203.6 385.3 Z" fill="none" stroke="var(--primary)" strokeWidth="5" strokeLinejoin="miter" strokeLinecap="square" opacity=".95" />
         <text x="280" y="270" textAnchor="middle" fill="var(--foreground)" fontSize="13" letterSpacing="2">RUEDA DEL</text>
         <text x="280" y="291" textAnchor="middle" fill="var(--foreground)" fontSize="17" fontWeight="600" letterSpacing="2">AÑO</text>
         <text x="280" y="311" textAnchor="middle" fill="var(--muted-foreground)" fontSize="9" letterSpacing="1.5">COVEN BOGOTÁ</text>
