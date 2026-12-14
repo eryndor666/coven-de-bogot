@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, Sparkles } from "lucide-react";
 import { getCommunityBirthdays } from "@/lib/community.functions";
 import type { CommunityBirthdayView } from "@/lib/community";
+import { bogotaDate, seasonFor, type Season } from "@/lib/sky";
 
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const MONTH_LENGTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -12,7 +13,7 @@ const SABBATS = [
   { name: "Ostara", date: "20 mar", day: 79 },
   { name: "Beltane", date: "1 may", day: 121 },
   { name: "Litha", date: "21 jun", day: 172 },
-  { name: "Lammas", date: "1 ago", day: 213 },
+  { name: "Lughnasadh", date: "1 ago", day: 213 },
   { name: "Mabon", date: "22 sep", day: 265 },
   { name: "Samhain", date: "31 oct", day: 304 },
 ];
@@ -24,12 +25,8 @@ const SEASON_INFO = {
   verano: { title: "Verano · Litha y Lammas", subtitle: "La plenitud del sol y la primera cosecha", particles: ["✦", "☼", "✧"], festival: "La luz alcanza su fuerza y madura la cosecha." },
   otono: { title: "Otoño · Mabon y Samhain", subtitle: "La cosecha, el umbral y la memoria", particles: ["❧", "✦", "❋"], festival: "La naturaleza se recoge y honra lo que termina." },
 } as const;
-type Season = keyof typeof SEASON_INFO;
-function seasonForMonth(month: number): Season {
-  if ([12, 1, 2].includes(month)) return "invierno";
-  if ([3, 4, 5].includes(month)) return "primavera";
-  if ([6, 7, 8].includes(month)) return "verano";
-  return "otono";
+function seasonForBirthday(month: number, day: number): Season {
+  return seasonFor({ month, day });
 }
 function seasonForSabbat(name: string): Season {
   if (["Yule", "Imbolc"].includes(name)) return "invierno";
@@ -214,7 +211,7 @@ export function BirthdaysPanel() {
   const [birthdays, setBirthdays] = useState<CommunityBirthdayView[]>([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
-  const [selectedSeason, setSelectedSeason] = useState<Season>(() => seasonForMonth(new Date().getMonth() + 1));
+  const [selectedSeason, setSelectedSeason] = useState<Season>(() => { const today = bogotaDate(Date.now()); return seasonFor(today); });
   const [selectedSabbat, setSelectedSabbat] = useState("Estación actual");
   const [selectedBirthday, setSelectedBirthday] = useState<CommunityBirthdayView | null>(null);
 
@@ -289,7 +286,7 @@ export function BirthdaysPanel() {
       </div>
       {selectedBirthday ? (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" role="presentation" onClick={() => setSelectedBirthday(null)}>
-          <section role="dialog" aria-modal="true" aria-labelledby="birthday-card-name" className={`seasonal-birthday-card seasonal-birthday-card--${seasonForMonth(selectedBirthday.birthday_month)} relative w-full max-w-md overflow-hidden border border-primary/70 bg-card p-7 text-center shadow-2xl`} onClick={(event) => event.stopPropagation()}>
+          <section role="dialog" aria-modal="true" aria-labelledby="birthday-card-name" className={`seasonal-birthday-card seasonal-birthday-card--${seasonForBirthday(selectedBirthday.birthday_month, selectedBirthday.birthday_day)} relative w-full max-w-md overflow-hidden border border-primary/70 bg-card p-7 text-center shadow-2xl`} onClick={(event) => event.stopPropagation()}>
             <button type="button" aria-label="Cerrar ficha" onClick={() => setSelectedBirthday(null)} className="absolute right-3 top-3 z-20 border border-border px-3 py-1 text-sm text-muted-foreground hover:text-foreground">✕</button>
             <div className="seasonal-crown mb-5 flex items-center justify-center gap-2 text-2xl text-primary" aria-hidden="true">
               {seasonForMonth(selectedBirthday.birthday_month) === "primavera" ? "✿ ❀ ✿ ❁ ✿" : null}
