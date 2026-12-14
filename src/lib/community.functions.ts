@@ -241,8 +241,6 @@ export const getCommunityAdminDashboard = createServerFn({ method: "GET" })
             application_message: member.application_message,
             status: member.status,
             created_at: member.created_at,
-            birthday_month: member.birthday_month,
-            birthday_day: member.birthday_day,
             isAdmin: false,
             emailConfirmed: Boolean(authResult.user.email_confirmed_at),
             notes: [],
