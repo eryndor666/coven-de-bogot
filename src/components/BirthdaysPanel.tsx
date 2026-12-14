@@ -71,78 +71,123 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthda
     return { ...person, ...point, index };
   });
 
+  const zodiacSigns = [
+    { name: "Capricornio", symbol: "♑", month: 12, day: 22 },
+    { name: "Acuario", symbol: "♒", month: 1, day: 20 },
+    { name: "Piscis", symbol: "♓", month: 2, day: 19 },
+    { name: "Aries", symbol: "♈", month: 3, day: 21 },
+    { name: "Tauro", symbol: "♉", month: 4, day: 20 },
+    { name: "Géminis", symbol: "♊", month: 5, day: 21 },
+    { name: "Cáncer", symbol: "♋", month: 6, day: 21 },
+    { name: "Leo", symbol: "♌", month: 7, day: 23 },
+    { name: "Virgo", symbol: "♍", month: 8, day: 23 },
+    { name: "Libra", symbol: "♎", month: 9, day: 23 },
+    { name: "Escorpio", symbol: "♏", month: 10, day: 23 },
+    { name: "Sagitario", symbol: "♐", month: 11, day: 22 },
+  ];
+
+  const moonPhases = [
+    { name: "Luna nueva", shadow: "full" },
+    { name: "Luna creciente", shadow: "crescent-waxing" },
+    { name: "Cuarto creciente", shadow: "half-waxing" },
+    { name: "Gibosa creciente", shadow: "gibbous-waxing" },
+    { name: "Luna llena", shadow: "none" },
+    { name: "Gibosa menguante", shadow: "gibbous-waning" },
+    { name: "Cuarto menguante", shadow: "half-waning" },
+    { name: "Luna menguante", shadow: "crescent-waning" },
+  ] as const;
+
   return (
-    <div className="mx-auto w-full max-w-[920px]">
-      <svg viewBox="0 0 560 560" role="img" aria-label="Rueda del año con los cumpleaños ubicados según su día y mes" className="h-auto w-full overflow-visible">
+    <div className="mx-auto w-full max-w-[1040px]">
+      <svg viewBox="0 0 560 560" role="img" aria-label="Rueda del año con ocho festividades, doce signos zodiacales, ocho fases lunares y los cumpleaños compartidos por el Coven" className="h-auto w-full overflow-visible">
         <defs>
           <radialGradient id="wheel-core">
             <stop offset="0%" stopColor="var(--primary)" stopOpacity=".18" />
             <stop offset="100%" stopColor="var(--background)" stopOpacity=".96" />
           </radialGradient>
+          {moonPhases.map((phase, index) => (
+            <clipPath id={"moon-clip-" + index} key={phase.name}>
+              <circle cx="0" cy="0" r="13" />
+            </clipPath>
+          ))}
         </defs>
-        <circle cx="280" cy="280" r="260" fill="none" stroke="var(--primary)" strokeOpacity=".65" strokeWidth="2" />
-        <circle cx="280" cy="280" r="244" fill="none" stroke="var(--primary)" strokeOpacity=".45" strokeWidth="1.5" />
+
+        {/* Anillos exteriores y banda de las festividades */}
+        <circle cx="280" cy="280" r="260" fill="none" stroke="var(--primary)" strokeOpacity=".8" strokeWidth="2.2" />
+        <circle cx="280" cy="280" r="244" fill="none" stroke="var(--primary)" strokeOpacity=".55" strokeWidth="1.5" />
         <circle cx="280" cy="280" r="222" fill="none" stroke="var(--border)" strokeWidth="1.5" />
         <circle cx="280" cy="280" r="202" fill="none" stroke="var(--primary)" strokeOpacity=".65" strokeWidth="1.5" />
         <circle cx="280" cy="280" r="188" fill="none" stroke="var(--border)" strokeWidth="1" />
+
+        {/* Meses: divisiones y nombres alrededor del círculo */}
         {monthStarts.map((day, index) => {
           const inner = pointAt(day, 188);
           const outer = pointAt(day, 222);
           const middle = pointAt(day + MONTH_LENGTHS[index] / 2, 205);
           return (
-            <g key={MONTHS[index]} role="button" tabIndex={0} aria-label={`Ver ${MONTHS[index]} y su estación`} className="wheel-selectable" onClick={() => onSeasonSelect(seasonForMonth(index + 1), MONTHS[index])} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") onSeasonSelect(seasonForMonth(index + 1), MONTHS[index]); }}>
+            <g key={MONTHS[index]} role="button" tabIndex={0} aria-label={"Ver " + MONTHS[index] + " y su estación"} className="wheel-selectable" onClick={() => onSeasonSelect(seasonForMonth(index + 1), MONTHS[index])} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") onSeasonSelect(seasonForMonth(index + 1), MONTHS[index]); }}>
               <line x1={inner.x} y1={inner.y} x2={outer.x} y2={outer.y} stroke="var(--border)" strokeWidth="1" />
-              <text x={middle.x} y={middle.y} fill="var(--foreground)" fontSize="11" textAnchor="middle" dominantBaseline="middle" letterSpacing="1">{MONTHS[index].slice(0, 3).toUpperCase()}</text>
+              <text x={middle.x} y={middle.y} fill="var(--foreground)" fontSize="11.5" textAnchor="middle" dominantBaseline="middle" letterSpacing="1">{MONTHS[index].slice(0, 3).toUpperCase()}</text>
             </g>
           );
         })}
-        {[
-          { name: "Capricornio", symbol: "♑", month: 12, day: 22 },
-          { name: "Acuario", symbol: "♒", month: 1, day: 20 },
-          { name: "Piscis", symbol: "♓", month: 2, day: 19 },
-          { name: "Aries", symbol: "♈", month: 3, day: 21 },
-          { name: "Tauro", symbol: "♉", month: 4, day: 20 },
-          { name: "Géminis", symbol: "♊", month: 5, day: 21 },
-          { name: "Cáncer", symbol: "♋", month: 6, day: 21 },
-          { name: "Leo", symbol: "♌", month: 7, day: 23 },
-          { name: "Virgo", symbol: "♍", month: 8, day: 23 },
-          { name: "Libra", symbol: "♎", month: 9, day: 23 },
-          { name: "Escorpio", symbol: "♏", month: 10, day: 23 },
-          { name: "Sagitario", symbol: "♐", month: 11, day: 22 },
-        ].map((sign) => {
-          const p = pointAt(ordinalDay(sign.month, sign.day), 158);
-          return <g key={sign.name}><title>{sign.name}</title><text x={p.x} y={p.y} fill="var(--primary)" fontSize="15" fontWeight="600" textAnchor="middle" dominantBaseline="middle">{sign.symbol}</text></g>;
+
+        {/* Signos zodiacales con glifos grandes y limpios, como en la referencia */}
+        {zodiacSigns.map((sign) => {
+          const p = pointAt(ordinalDay(sign.month, sign.day), 163);
+          return (
+            <g key={sign.name}>
+              <title>{sign.name}</title>
+              <text x={p.x} y={p.y} fill="var(--primary)" fontSize="27" fontWeight="500" textAnchor="middle" dominantBaseline="central" fontFamily="'Noto Sans Symbols 2', 'DejaVu Sans', serif">{sign.symbol}</text>
+            </g>
+          );
         })}
-        {[
-          { name: "Luna nueva", symbol: "●" },
-          { name: "Luna creciente", symbol: "◔" },
-          { name: "Cuarto creciente", symbol: "◐" },
-          { name: "Gibosa creciente", symbol: "◕" },
-          { name: "Luna llena", symbol: "○" },
-          { name: "Gibosa menguante", symbol: "◖" },
-          { name: "Cuarto menguante", symbol: "◑" },
-          { name: "Luna menguante", symbol: "◗" },
-        ].map((phase, index) => {
-          const p = pointAt(index * 365 / 8, 231);
-          return <g key={phase.name}><title>{phase.name}</title><circle cx={p.x} cy={p.y} r="14" fill="var(--background)" fillOpacity=".92" stroke="var(--primary)" strokeOpacity=".65" strokeWidth="1.2" /><text x={p.x} y={p.y} fill="var(--foreground)" fontSize="23" fontWeight="600" textAnchor="middle" dominantBaseline="central">{phase.symbol}</text></g>;
+
+        {/* Fases lunares: discos iluminados y sombras, en lugar de glifos tipográficos */}
+        {moonPhases.map((phase, index) => {
+          const p = pointAt((index + 0.5) * 365 / 8, 231);
+          return (
+            <g key={phase.name} transform={"translate(" + p.x + " " + p.y + ")"}>
+              <title>{phase.name}</title>
+              <circle r="15.5" fill="var(--background)" stroke="var(--primary)" strokeOpacity=".72" strokeWidth="1.2" />
+              <g clipPath={"url(#moon-clip-" + index + ")"}>
+                <circle r="13" fill="var(--primary)" />
+                {phase.shadow === "full" ? <circle r="13" fill="var(--foreground)" /> : null}
+                {phase.shadow === "crescent-waxing" ? <circle cx="-7" r="13" fill="var(--background)" /> : null}
+                {phase.shadow === "half-waxing" ? <path d="M0 -13 A13 13 0 0 0 0 13 L0 -13Z" fill="var(--background)" /> : null}
+                {phase.shadow === "gibbous-waxing" ? <path d="M-13 -13 A13 13 0 0 0 -13 13 Q-3 0 -13 -13Z" fill="var(--background)" /> : null}
+                {phase.shadow === "gibbous-waning" ? <path d="M13 -13 A13 13 0 0 1 13 13 Q3 0 13 -13Z" fill="var(--background)" /> : null}
+                {phase.shadow === "half-waning" ? <path d="M0 -13 A13 13 0 0 1 0 13 L0 -13Z" fill="var(--background)" /> : null}
+                {phase.shadow === "crescent-waning" ? <circle cx="7" r="13" fill="var(--background)" /> : null}
+              </g>
+            </g>
+          );
         })}
+
+        {/* Festividades: nombres orientados tangencialmente sobre el anillo exterior */}
         {SABBATS.map((sabbat) => {
           const p = pointAt(sabbat.day, 252);
-          const dot = pointAt(sabbat.day, 243);
+          const rawAngle = (sabbat.day / 365) * 360;
+          let rotation = rawAngle;
+          if (rotation > 90 && rotation < 270) rotation += 180;
           return (
-            <g key={sabbat.name} role="button" tabIndex={0} aria-label={`Ver ${sabbat.name}`} aria-pressed={selectedSabbat === sabbat.name} className="wheel-selectable" onClick={() => onSeasonSelect(seasonForSabbat(sabbat.name), sabbat.name)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") onSeasonSelect(seasonForSabbat(sabbat.name), sabbat.name); }}>
-              <circle cx={dot.x} cy={dot.y} r="3.5" fill="var(--primary)" />
-              <text x={p.x} y={p.y} fill="var(--primary)" fontSize="11" fontWeight="600" textAnchor="middle" dominantBaseline="middle">{sabbat.name}</text>
-              <text x={p.x} y={p.y + 12} fill="var(--muted-foreground)" fontSize="8" textAnchor="middle">{sabbat.date}</text>
+            <g key={sabbat.name} role="button" tabIndex={0} aria-label={"Ver " + sabbat.name + " · " + sabbat.date} aria-pressed={selectedSabbat === sabbat.name} className="wheel-selectable" onClick={() => onSeasonSelect(seasonForSabbat(sabbat.name), sabbat.name)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") onSeasonSelect(seasonForSabbat(sabbat.name), sabbat.name); }}>
+              <circle cx={p.x} cy={p.y} r="3.2" fill="var(--primary)" />
+              <text x={p.x} y={p.y} transform={"rotate(" + rotation + " " + p.x + " " + p.y + ")"} fill="var(--primary)" fontSize="15" fontWeight="600" letterSpacing=".5" textAnchor="middle" dominantBaseline="middle">{sabbat.name}</text>
+              <title>{sabbat.name} · {sabbat.date}</title>
             </g>
           );
         })}
+
+        {/* Centro y pentáculo conservados */}
         <circle cx="280" cy="280" r="145" fill="url(#wheel-core)" stroke="var(--primary)" strokeOpacity=".65" strokeWidth="1.5" />
         <circle cx="280" cy="280" r="126" fill="none" stroke="var(--primary)" strokeOpacity=".3" />
         <path d="M280 163 L311 253 L405 253 L329 308 L358 400 L280 344 L202 400 L231 308 L155 253 L249 253 Z" fill="none" stroke="var(--primary)" strokeWidth="2.2" strokeLinejoin="round" opacity=".8" />
         <text x="280" y="270" textAnchor="middle" fill="var(--foreground)" fontSize="13" letterSpacing="2">RUEDA DEL</text>
         <text x="280" y="291" textAnchor="middle" fill="var(--foreground)" fontSize="17" fontWeight="600" letterSpacing="2">AÑO</text>
         <text x="280" y="311" textAnchor="middle" fill="var(--muted-foreground)" fontSize="9" letterSpacing="1.5">COVEN BOGOTÁ</text>
+
+        {/* Cumpleaños: marcadores y nombres legibles */}
         {markers.map((person) => (
           <g key={person.user_id}>
             <title>{person.full_name}: {birthdayDate(person.birthday_month, person.birthday_day)}</title>
@@ -162,7 +207,6 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthda
     </div>
   );
 }
-
 export function BirthdaysPanel() {
   const loadBirthdays = useServerFn(getCommunityBirthdays);
   const [birthdays, setBirthdays] = useState<CommunityBirthdayView[]>([]);
@@ -204,7 +248,7 @@ export function BirthdaysPanel() {
       <div className="relative z-10">
         <p className="ornament font-display text-xs uppercase tracking-[0.3em]">Nuestro pequeño aquelarre</p>
         <h2 className="mt-4 text-3xl text-foreground sm:text-4xl">La Rueda del Año · Cumpleaños del Coven</h2>
-        <p className="mt-3 max-w-3xl text-muted-foreground">Inspirada en la rueda pagana del año: cada cumpleaños se sitúa en el tramo que le corresponde según su día y mes, junto a los ciclos y festividades estacionales. Los marcadores muestran las iniciales; consulta la lista para encontrar cada nombre. Solo aparecen las fechas que los integrantes registran voluntariamente.</p>
+        <p className="mt-3 max-w-3xl text-muted-foreground">Inspirada en la rueda pagana del año: cada cumpleaños se sitúa en el tramo que le corresponde según su día y mes, junto a los ciclos y festividades estacionales. Los nombres aparecen junto a sus marcadores y también en la lista de próximos cumpleaños. Solo aparecen las fechas que los integrantes registran voluntariamente.</p>
       </div>
       <div className="relative z-10 flex flex-col gap-8">
         <section className="w-full border border-border bg-card/60 p-3 sm:p-6 lg:p-8">
