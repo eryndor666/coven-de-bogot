@@ -216,16 +216,26 @@ export const getCommunityAdminDashboard = createServerFn({ method: "GET" })
     const [
       { data: members, error: membersError },
       { data: posts, error: postsError },
+      { data: notes, error: notesError },
       { data: adminRows, error: adminsError },
     ] = await Promise.all([
       db.from("community_profiles").select("*").order("created_at", { ascending: false }),
       db.from("community_posts").select("*").order("created_at", { ascending: false }).limit(100),
+      db.from("community_admin_notes").select("*").order("created_at", { ascending: true }),
       db.from("page_admins").select("user_id"),
     ]);
 
     if (membersError) reportDatabaseError("community member list", membersError);
     if (postsError) reportDatabaseError("community moderation list", postsError);
+    if (notesError) reportDatabaseError("community admin notes lookup", notesError);
     if (adminsError) reportDatabaseError("community administrator list", adminsError);
+
+    const notesByMember = new Map<string, typeof notes>();
+    for (const note of notes ?? []) {
+      const memberNotes = notesByMember.get(note.member_user_id) ?? [];
+      memberNotes.push(note);
+      notesByMember.set(note.member_user_id, memberNotes);
+    }
 
     const adminIds = new Set((adminRows ?? []).map((admin) => admin.user_id));
     const memberViews = await Promise.all(
@@ -243,7 +253,7 @@ export const getCommunityAdminDashboard = createServerFn({ method: "GET" })
             created_at: member.created_at,
             isAdmin: false,
             emailConfirmed: Boolean(authResult.user.email_confirmed_at),
-            notes: [],
+            notes: notesByMember.get(member.user_id) ?? [],
           };
         }),
     );
