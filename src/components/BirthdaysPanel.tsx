@@ -57,10 +57,6 @@ function pointAt(day: number, radius: number) {
 function birthdayDate(month: number, day: number) {
   return `${day} de ${MONTHS[month - 1]}`;
 }
-function initials(name: string) {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
-}
-
 function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthdays: CommunityBirthdayView[]; onSeasonSelect: (season: Season, label: string) => void; selectedSabbat: string }) {
   const monthStarts = MONTH_LENGTHS.map((_, index) => ordinalDay(index + 1, 1));
   const markers = birthdays.map((person, index) => {
@@ -191,13 +187,8 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthda
         {markers.map((person) => (
           <g key={person.user_id}>
             <title>{person.full_name}: {birthdayDate(person.birthday_month, person.birthday_day)}</title>
-            <circle cx={person.x} cy={person.y} r="7" fill="var(--primary)" stroke="var(--background)" strokeWidth="2" />
-            <text x={person.x} y={person.y + 3} fill="var(--primary-foreground)" fontSize="6" fontWeight="700" textAnchor="middle">{initials(person.full_name)}</text>
-            {(() => {
-              const label = pointAt(ordinalDay(person.birthday_month, person.birthday_day), 194 + (person.index % 2) * 10);
-              const anchor = label.x >= 280 ? "start" : "end";
-              return <text x={label.x} y={label.y} dx={anchor === "start" ? 7 : -7} fill="var(--foreground)" fontSize="12" fontWeight="700" textAnchor={anchor} dominantBaseline="middle" paintOrder="stroke" stroke="var(--background)" strokeWidth="4" strokeLinejoin="round">{person.full_name}</text>;
-            })()}
+            <circle cx={person.x} cy={person.y} r="9" fill="var(--primary)" stroke="var(--background)" strokeWidth="2.5" />
+            <circle cx={person.x} cy={person.y} r="3" fill="var(--primary-foreground)" />
           </g>
         ))}
       </svg>
@@ -255,27 +246,34 @@ export function BirthdaysPanel() {
           <div className="mb-4 flex items-center justify-center gap-2 text-sm uppercase tracking-[0.22em] text-primary sm:text-base"><Sparkles className="size-4" /> El ciclo de nuestras vueltas al sol</div>
           <div className="mb-4 text-center"><h3 className="font-display text-2xl text-foreground sm:text-3xl">{SEASON_INFO[selectedSeason].title}</h3><p className="text-base text-muted-foreground sm:text-lg">{selectedSabbat} · {SEASON_INFO[selectedSeason].subtitle}</p><p className="mt-1 text-xs text-muted-foreground">{SEASON_INFO[selectedSeason].festival}</p></div>
           {loading ? <p className="py-16 text-center text-muted-foreground">Consultando la rueda...</p> : <WheelOfTheYear birthdays={birthdays} onSeasonSelect={selectSeason} selectedSabbat={selectedSabbat} />}
-        </section>
-        <div className="w-full">
-          {notice ? <p role="status" className="mb-4 text-sm text-muted-foreground">{notice}</p> : null}
-
-          <section className="w-full border border-border bg-card/50 p-5 sm:p-7">
-            <div className="flex items-center gap-3">
-              <CalendarDays className="size-5 text-primary" aria-hidden="true" />
-              <h3 className="font-display text-xl text-foreground sm:text-2xl">Próximas vueltas al sol</h3>
+          {notice ? <p role="status" className="mt-4 text-sm text-muted-foreground">{notice}</p> : null}
+          <section aria-labelledby="birthday-names-title" className="mt-8 border-t border-border pt-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <CalendarDays className="size-5 text-primary" aria-hidden="true" />
+                <h3 id="birthday-names-title" className="font-display text-xl text-foreground sm:text-2xl">Nombres y cumpleaños del Coven</h3>
+              </div>
+              <span className="text-sm text-muted-foreground">{upcoming.length} {upcoming.length === 1 ? "cumpleaños visible" : "cumpleaños visibles"}</span>
             </div>
             {loading ? <p className="mt-5 text-muted-foreground">Consultando el calendario...</p> : upcoming.length ? (
               <ol className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {upcoming.map((person) => (
-                  <li key={person.user_id} className="flex min-h-20 items-center justify-between gap-4 border border-border bg-background/60 px-4 py-4 sm:px-5">
-                    <span className="min-w-0 text-base font-medium text-foreground sm:text-lg">{person.full_name}</span>
-                    <span className="shrink-0 font-display text-base text-primary sm:text-lg">{birthdayDate(person.birthday_month, person.birthday_day)}</span>
+                  <li key={person.user_id} className="flex min-h-24 items-center gap-4 border border-border bg-background/70 px-5 py-4 shadow-sm">
+                    <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full border border-primary/50 bg-primary/10 text-lg text-primary">✦</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block break-words text-lg font-semibold leading-snug text-foreground sm:text-xl">{person.full_name}</span>
+                      <span className="mt-1 block font-display text-base text-primary sm:text-lg">{birthdayDate(person.birthday_month, person.birthday_day)}</span>
+                    </span>
                   </li>
                 ))}
               </ol>
-            ) : <p className="mt-5 border border-dashed border-border p-6 text-center text-muted-foreground">Todavía no hay cumpleaños compartidos. ¡Puedes ser la primera persona!</p>}
+            ) : (
+              <p className="mt-5 border border-dashed border-border bg-background/40 p-6 text-center text-base leading-relaxed text-muted-foreground">
+                Todavía no hay cumpleaños visibles. Los nombres aparecerán aquí y en el calendario cuando una persona integrante registre su fecha y active la opción de compartirla públicamente.
+              </p>
+            )}
           </section>
-        </div>
+        </section>
       </div>
     </section>
   );
