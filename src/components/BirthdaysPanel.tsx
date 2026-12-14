@@ -145,7 +145,7 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthda
           return (
             <g key={sign.name}>
               <title>{sign.name}</title>
-              <text x={p.x} y={p.y} fill="var(--primary)" fontSize="27" fontWeight="500" textAnchor="middle" dominantBaseline="central" fontFamily="'Noto Sans Symbols 2', 'DejaVu Sans', serif">{sign.symbol}</text>
+              <text x={p.x} y={p.y} fill="var(--primary)" fontSize="9.5" fontWeight="700" letterSpacing=".15" textAnchor="middle" dominantBaseline="central">{sign.name.toUpperCase()}</text>
             </g>
           );
         })}
