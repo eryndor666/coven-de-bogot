@@ -249,11 +249,16 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, onBirthdaySelect, selectedS
     </div>
   );
 }
-type SeasonalPortraitProps = { season: Season; name: string; avatarUrl?: string | null };
+type SeasonalPortraitProps = {
+  season: Season;
+  name: string;
+  avatarUrl?: string | null;
+  compact?: boolean;
+};
 
-function SeasonalPortrait({ season, name, avatarUrl }: SeasonalPortraitProps) {
+function SeasonalPortrait({ season, name, avatarUrl, compact = false }: SeasonalPortraitProps) {
   return (
-    <div className={`birthday-portrait-frame birthday-portrait-frame--${season} mx-auto`} aria-label={`Retrato con corona botánica de ${SEASON_INFO[season].title}`}>
+    <div className={`birthday-portrait-frame birthday-portrait-frame--${season}${compact ? " birthday-portrait-frame--compact" : ""} mx-auto`} aria-label={`Retrato con corona botánica de ${SEASON_INFO[season].title}`}>
       <svg className="birthday-botanical-crown" viewBox="0 0 320 292" role="img" aria-hidden="true">
         <defs>
           <linearGradient id="crown-gold" x1="0" y1="0" x2="1" y2="1">
@@ -362,12 +367,28 @@ export function BirthdaysPanel() {
             {loading ? <p className="mt-5 text-muted-foreground">Consultando el calendario...</p> : upcoming.length ? (
               <ol className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {upcoming.map((person) => (
-                  <li key={person.user_id} className="flex min-h-24 items-center gap-4 border border-border bg-background/70 px-5 py-4 shadow-sm">
-                    <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full border border-primary/50 bg-primary/10 text-lg text-primary">✦</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block break-words text-lg font-semibold leading-snug text-foreground sm:text-xl">{person.full_name}</span>
-                      <span className="mt-1 block font-display text-base text-primary sm:text-lg">{birthdayDate(person.birthday_month, person.birthday_day)}</span>
-                    </span>
+                  <li key={person.user_id}>
+                    <button
+                      type="button"
+                      aria-label={`Ver ficha de ${person.full_name}`}
+                      onClick={() => setSelectedBirthday(person)}
+                      className="group flex min-h-28 w-full items-center gap-2 border border-border bg-background/70 px-3 py-3 text-left shadow-sm transition-colors hover:border-primary/70 hover:bg-card/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:gap-4 sm:px-5"
+                    >
+                      <SeasonalPortrait
+                        season={seasonForBirthday(person.birthday_month, person.birthday_day)}
+                        name={person.full_name}
+                        avatarUrl={person.avatar_url}
+                        compact
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block break-words text-lg font-semibold leading-snug text-foreground group-hover:text-primary sm:text-xl">
+                          {person.full_name}
+                        </span>
+                        <span className="mt-1 block font-display text-base text-primary sm:text-lg">
+                          {birthdayDate(person.birthday_month, person.birthday_day)}
+                        </span>
+                      </span>
+                    </button>
                   </li>
                 ))}
               </ol>

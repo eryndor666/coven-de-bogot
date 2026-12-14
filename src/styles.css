@@ -406,6 +406,32 @@
   .birthday-portrait-frame { width: min(100%, 278px); height: 258px; }
   .birthday-portrait-window { top: 68px; width: 124px; height: 124px; }
 }
+.birthday-portrait-frame--compact {
+  width: 116px;
+  height: 108px;
+  flex: 0 0 116px;
+  margin: 0;
+}
+.birthday-portrait-frame--compact .birthday-portrait-window {
+  top: 28px;
+  width: 54px;
+  height: 54px;
+  border-width: 2px;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px color-mix(in oklab, var(--background) 90%, transparent), 0 0 20px color-mix(in oklab, var(--primary) 38%, transparent), inset 0 0 12px #0008;
+}
+@media (max-width: 420px) {
+  .birthday-portrait-frame--compact {
+    width: 96px;
+    height: 90px;
+    flex-basis: 96px;
+  }
+  .birthday-portrait-frame--compact .birthday-portrait-window {
+    top: 23px;
+    width: 46px;
+    height: 46px;
+  }
+}
 
 
 /* Animated seasonal magic around the birthday portrait. */
