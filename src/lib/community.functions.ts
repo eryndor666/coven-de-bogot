@@ -454,8 +454,29 @@ export const saveCommunityBirthdayAvatar = createServerFn({ method: "POST" })
       throw new Error("La ruta de la fotografía no es válida.");
     }
     const db = getCommunityAdminClient();
-    const { error } = await db.from("community_profiles")
-      .update({ avatar_path: data.avatarPath }).eq("user_id", targetUserId);
-    if (error) reportDatabaseError("community birthday avatar update", error);
+    const { data: profile, error: lookupError } = await db.from("community_profiles")
+      .select("user_id").eq("user_id", targetUserId).maybeSingle();
+    if (lookupError) reportDatabaseError("community birthday avatar profile lookup", lookupError);
+    if (profile) {
+      const { error } = await db.from("community_profiles")
+        .update({ avatar_path: data.avatarPath }).eq("user_id", targetUserId);
+      if (error) reportDatabaseError("community birthday avatar update", error);
+    } else if (admin && targetUserId === context.userId) {
+      const { data: authResult, error: authError } = await db.auth.admin.getUserById(context.userId);
+      if (authError) reportDatabaseError("administrator avatar account lookup", authError);
+      const email = authResult.user.email;
+      if (!email) throw new Error("No pudimos verificar el correo de tu cuenta.");
+      const fullName = typeof authResult.user.user_metadata?.full_name === "string"
+        ? authResult.user.user_metadata.full_name
+        : "Administración";
+      const { error } = await db.from("community_profiles").upsert({
+        user_id: context.userId, email, full_name: fullName, application_message: "",
+        status: "approved", birthday_month: null, birthday_day: null,
+        birthday_visibility: "admins", birthday_public: false, avatar_path: data.avatarPath,
+      }, { onConflict: "user_id" });
+      if (error) reportDatabaseError("administrator birthday avatar save", error);
+    } else {
+      throw new Error("No encontramos el perfil que deseas actualizar.");
+    }
     return { ok: true };
   });
