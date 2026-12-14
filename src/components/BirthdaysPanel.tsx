@@ -306,6 +306,44 @@ function SeasonalPortrait({ season, name, avatarUrl, compact = false }: Seasonal
   );
 }
 
+function SeasonalBirthdayFrame({ birthday }: { birthday: CommunityBirthdayView }) {
+  const season = seasonForBirthday(birthday.birthday_month, birthday.birthday_day);
+  const date = `${String(birthday.birthday_day).padStart(2, "0")}/${String(birthday.birthday_month).padStart(2, "0")}`;
+
+  return (
+    <figure
+      className={`birthday-season-frame birthday-season-frame--${season}`}
+      aria-label={`Marco de cumpleaños de ${SEASON_INFO[season].title}`}
+    >
+      <img
+        src={`/birthday-frames/${season}.png`}
+        alt=""
+        aria-hidden="true"
+        className="birthday-season-frame__art"
+      />
+      <div className="birthday-season-frame__photo">
+        {birthday.avatar_url ? (
+          <img
+            src={birthday.avatar_url}
+            alt={`Fotografía de ${birthday.full_name}`}
+            className="size-full object-cover"
+          />
+        ) : (
+          <span aria-hidden="true" className="font-display text-6xl text-primary">
+            {birthday.full_name.trim().charAt(0).toLocaleUpperCase("es-CO")}
+          </span>
+        )}
+      </div>
+      <figcaption className="birthday-season-frame__caption">
+        <span id="birthday-card-name" className="birthday-season-frame__name">
+          {birthday.full_name}
+        </span>
+        <span className="birthday-season-frame__date">{date}</span>
+      </figcaption>
+    </figure>
+  );
+}
+
 export function BirthdaysPanel() {
   const loadBirthdays = useServerFn(getCommunityBirthdays);
   const [birthdays, setBirthdays] = useState<CommunityBirthdayView[]>([]);
@@ -402,17 +440,9 @@ export function BirthdaysPanel() {
       </div>
       {selectedBirthday ? (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" role="presentation" onClick={() => setSelectedBirthday(null)}>
-          <section role="dialog" aria-modal="true" aria-labelledby="birthday-card-name" className={`seasonal-birthday-card seasonal-birthday-card--${seasonForBirthday(selectedBirthday.birthday_month, selectedBirthday.birthday_day)} relative w-full max-w-md overflow-hidden border border-primary/70 bg-card p-7 text-center shadow-2xl`} onClick={(event) => event.stopPropagation()}>
+          <section role="dialog" aria-modal="true" aria-labelledby="birthday-card-name" className={`seasonal-birthday-card seasonal-birthday-card--${seasonForBirthday(selectedBirthday.birthday_month, selectedBirthday.birthday_day)} relative w-full max-w-3xl overflow-hidden border border-primary/70 bg-card p-2 text-center shadow-2xl`} onClick={(event) => event.stopPropagation()}>
             <button type="button" aria-label="Cerrar ficha" onClick={() => setSelectedBirthday(null)} className="absolute right-3 top-3 z-20 border border-border px-3 py-1 text-sm text-muted-foreground hover:text-foreground">✕</button>
-            <SeasonalPortrait
-              season={seasonForBirthday(selectedBirthday.birthday_month, selectedBirthday.birthday_day)}
-              name={selectedBirthday.full_name}
-              avatarUrl={selectedBirthday.avatar_url}
-            />
-            <p className="mt-6 text-xs uppercase tracking-[0.35em] text-primary">Una vuelta más al sol</p>
-            <h3 id="birthday-card-name" className="mt-2 break-words font-display text-3xl text-foreground">{selectedBirthday.full_name}</h3>
-            <p className="mt-3 font-display text-xl text-primary">{birthdayDate(selectedBirthday.birthday_month, selectedBirthday.birthday_day)}</p>
-            <div className="mt-5 flex items-center justify-center gap-3 text-primary/80" aria-hidden="true"><span>✧</span><span className="text-2xl">☽</span><span>✧</span></div>
+            <SeasonalBirthdayFrame birthday={selectedBirthday} />
           </section>
         </div>
       ) : null}
