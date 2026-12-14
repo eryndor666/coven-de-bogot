@@ -272,8 +272,7 @@ export const setCommunityMemberStatus = createServerFn({ method: "POST" })
     const db = getCommunityAdminClient();
     const { data: member, error: lookupError } = await db
       .from("community_profiles")
-      .select("email, full_name")
-      .select("user_id")
+      .select("user_id, email, full_name")
       .eq("user_id", data.userId)
       .maybeSingle();
 
