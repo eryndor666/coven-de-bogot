@@ -406,3 +406,56 @@
   .birthday-portrait-frame { width: min(100%, 278px); height: 258px; }
   .birthday-portrait-window { top: 68px; width: 124px; height: 124px; }
 }
+
+
+/* Animated seasonal magic around the birthday portrait. */
+.birthday-portrait-frame::before,
+.birthday-portrait-frame::after {
+  content: "";
+  position: absolute;
+  inset: 4% 2%;
+  z-index: 4;
+  pointer-events: none;
+  border-radius: 48%;
+  background-repeat: no-repeat;
+  opacity: .75;
+  filter: drop-shadow(0 0 5px currentColor);
+}
+.birthday-portrait-frame::before {
+  color: var(--birthday-spark, #f4d98a);
+  background-image:
+    radial-gradient(circle at 12% 35%, currentColor 0 1.4px, transparent 2.5px),
+    radial-gradient(circle at 24% 9%, currentColor 0 1px, transparent 2px),
+    radial-gradient(circle at 82% 18%, currentColor 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 91% 48%, currentColor 0 1px, transparent 2px),
+    radial-gradient(circle at 18% 78%, currentColor 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 76% 86%, currentColor 0 1px, transparent 2px);
+  animation: birthday-glints 3.2s ease-in-out infinite alternate;
+}
+.birthday-portrait-frame::after {
+  color: var(--birthday-spark-secondary, #fff0c2);
+  background-image:
+    radial-gradient(circle at 8% 58%, currentColor 0 2px, transparent 3px),
+    radial-gradient(circle at 32% 20%, currentColor 0 1px, transparent 2px),
+    radial-gradient(circle at 72% 12%, currentColor 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 94% 72%, currentColor 0 2px, transparent 3px),
+    radial-gradient(circle at 54% 94%, currentColor 0 1px, transparent 2px);
+  animation: birthday-glints 4.6s ease-in-out .8s infinite alternate-reverse;
+}
+.birthday-portrait-frame--primavera { --birthday-spark:#ff8fce; --birthday-spark-secondary:#f8d6ff; }
+.birthday-portrait-frame--verano { --birthday-spark:#ffd15b; --birthday-spark-secondary:#fff0a8; }
+.birthday-portrait-frame--otono { --birthday-spark:#f18a45; --birthday-spark-secondary:#ffd29a; }
+.birthday-portrait-frame--invierno { --birthday-spark:#8bdcff; --birthday-spark-secondary:#e4f7ff; }
+.birthday-portrait-frame--primavera::before { animation-duration:3.8s; }
+.birthday-portrait-frame--verano::before { animation-duration:2.4s; }
+.birthday-portrait-frame--otono::after { animation-duration:5.4s; }
+.birthday-portrait-frame--invierno::after { animation-duration:6s; }
+@keyframes birthday-glints {
+  0% { opacity:.18; transform:scale(.96) rotate(-2deg); }
+  45% { opacity:.95; }
+  100% { opacity:.42; transform:scale(1.035) rotate(2deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .birthday-portrait-frame::before,
+  .birthday-portrait-frame::after { animation:none; opacity:.7; }
+}
