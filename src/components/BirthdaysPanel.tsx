@@ -206,6 +206,58 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, onBirthdaySelect, selectedS
     </div>
   );
 }
+type SeasonalPortraitProps = { season: Season; name: string; avatarUrl?: string | null };
+
+function SeasonalPortrait({ season, name, avatarUrl }: SeasonalPortraitProps) {
+  return (
+    <div className={`birthday-portrait-frame birthday-portrait-frame--${season} mx-auto`} aria-label={`Retrato con corona botánica de ${SEASON_INFO[season].title}`}>
+      <svg className="birthday-botanical-crown" viewBox="0 0 320 292" role="img" aria-hidden="true">
+        <defs>
+          <linearGradient id="crown-gold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#f8e8a8" /><stop offset=".48" stopColor="#bd9148" /><stop offset="1" stopColor="#f4d98a" />
+          </linearGradient>
+          <radialGradient id="flower-light"><stop offset="0" stopColor="#fff9df"/><stop offset=".58" stopColor="#f1d5dc"/><stop offset="1" stopColor="#bd789b"/></radialGradient>
+          <radialGradient id="flower-sun"><stop offset="0" stopColor="#fff5b6"/><stop offset=".55" stopColor="#f5c65c"/><stop offset="1" stopColor="#c9822e"/></radialGradient>
+          <radialGradient id="flower-frost"><stop offset="0" stopColor="#fff"/><stop offset=".65" stopColor="#dcebf5"/><stop offset="1" stopColor="#8caecb"/></radialGradient>
+        </defs>
+        <ellipse cx="160" cy="150" rx="112" ry="123" fill="none" stroke="url(#crown-gold)" strokeWidth="1.8" opacity=".9"/>
+        <ellipse cx="160" cy="150" rx="119" ry="130" fill="none" stroke="url(#crown-gold)" strokeWidth=".7" strokeDasharray="2 5" opacity=".8"/>
+        <g className="crown-branches" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+          <path d="M65 232 C25 178 43 86 112 34 C130 21 145 17 160 18"/>
+          <path d="M255 232 C295 178 277 86 208 34 C190 21 175 17 160 18"/>
+          <path d="M64 231 Q92 245 111 266 M256 231 Q228 245 209 266" />
+        </g>
+        <g className="crown-leaves">
+          <path d="M56 187 Q25 174 30 146 Q57 151 56 187Z"/><path d="M70 111 Q39 98 48 73 Q74 80 70 111Z"/>
+          <path d="M94 65 Q78 38 99 25 Q117 44 94 65Z"/><path d="M124 39 Q116 14 139 9 Q151 29 124 39Z"/>
+          <path d="M264 187 Q295 174 290 146 Q263 151 264 187Z"/><path d="M250 111 Q281 98 272 73 Q246 80 250 111Z"/>
+          <path d="M226 65 Q242 38 221 25 Q203 44 226 65Z"/><path d="M196 39 Q204 14 181 9 Q169 29 196 39Z"/>
+          <path d="M76 226 Q48 230 48 207 Q72 202 76 226Z"/><path d="M244 226 Q272 230 272 207 Q248 202 244 226Z"/>
+          <path d="M111 252 Q86 265 78 246 Q99 232 111 252Z"/><path d="M209 252 Q234 265 242 246 Q221 232 209 252Z"/>
+        </g>
+        <g className="crown-blooms">
+          <g transform="translate(62 151) scale(.8)"><circle r="9"/><circle cx="0" cy="-11" r="8"/><circle cx="10" cy="-4" r="8"/><circle cx="6" cy="9" r="8"/><circle cx="-7" cy="9" r="8"/><circle cx="-11" cy="-3" r="8"/><circle r="4" className="flower-center"/></g>
+          <g transform="translate(88 77) scale(.72)"><circle r="8"/><circle cy="-10" r="7"/><circle cx="9" cy="-3" r="7"/><circle cx="6" cy="8" r="7"/><circle cx="-6" cy="8" r="7"/><circle cx="-9" cy="-3" r="7"/><circle r="3.5" className="flower-center"/></g>
+          <g transform="translate(126 38) scale(.68)"><circle r="8"/><circle cy="-10" r="7"/><circle cx="9" cy="-3" r="7"/><circle cx="6" cy="8" r="7"/><circle cx="-6" cy="8" r="7"/><circle cx="-9" cy="-3" r="7"/><circle r="3.5" className="flower-center"/></g>
+          <g transform="translate(258 151) scale(.8)"><circle r="9"/><circle cy="-11" r="8"/><circle cx="10" cy="-4" r="8"/><circle cx="6" cy="9" r="8"/><circle cx="-7" cy="9" r="8"/><circle cx="-11" cy="-3" r="8"/><circle r="4" className="flower-center"/></g>
+          <g transform="translate(232 77) scale(.72)"><circle r="8"/><circle cy="-10" r="7"/><circle cx="9" cy="-3" r="7"/><circle cx="6" cy="8" r="7"/><circle cx="-6" cy="8" r="7"/><circle cx="-9" cy="-3" r="7"/><circle r="3.5" className="flower-center"/></g>
+          <g transform="translate(194 38) scale(.68)"><circle r="8"/><circle cy="-10" r="7"/><circle cx="9" cy="-3" r="7"/><circle cx="6" cy="8" r="7"/><circle cx="-6" cy="8" r="7"/><circle cx="-9" cy="-3" r="7"/><circle r="3.5" className="flower-center"/></g>
+        </g>
+        <g className="crown-seasonal-details">
+          {season === "verano" ? <><g transform="translate(160 20)"><circle r="8"/>{Array.from({length:12},(_,i)=><ellipse key={i} cy="-16" rx="4.5" ry="9" transform={`rotate(${i*30})`}/>)}<circle r="6" className="flower-center"/></g><circle cx="94" cy="210" r="4"/><circle cx="226" cy="210" r="4"/></> : null}
+          {season === "otono" ? <><path d="M150 20 Q119 4 125 0 Q151 -2 160 18 Q169 -2 195 0 Q201 4 170 20Z"/><circle cx="82" cy="198" r="5"/><circle cx="91" cy="205" r="4"/><circle cx="238" cy="198" r="5"/><circle cx="229" cy="205" r="4"/></> : null}
+          {season === "invierno" ? <><path d="M160 5 V37 M145 13 L175 29 M175 13 L145 29 M148 5 L160 17 L172 5" fill="none" stroke="currentColor" strokeWidth="2"/><path d="M84 186 l7 -9 7 9 -7 9Z M229 186 l7 -9 7 9 -7 9Z"/></> : null}
+          {season === "primavera" ? <><g transform="translate(160 19) scale(.65)"><circle r="7"/>{Array.from({length:8},(_,i)=><ellipse key={i} cy="-13" rx="5" ry="9" transform={`rotate(${i*45})`}/>)}<circle r="4" className="flower-center"/></g><path d="M78 232 Q62 214 48 222 Q60 243 78 232Z M242 232 Q258 214 272 222 Q260 243 242 232Z"/></> : null}
+        </g>
+        <g fill="url(#crown-gold)" opacity=".95"><circle cx="160" cy="9" r="2.5"/><circle cx="42" cy="177" r="2"/><circle cx="278" cy="177" r="2"/><circle cx="110" cy="263" r="2"/><circle cx="210" cy="263" r="2"/></g>
+      </svg>
+      <div className="birthday-portrait-window">
+        {avatarUrl ? <img src={avatarUrl} alt={`Fotografía de ${name}`} className="size-full object-cover" /> : <span className="font-display text-5xl text-primary">{name.trim().charAt(0).toLocaleUpperCase("es-CO")}</span>}
+      </div>
+    </div>
+  );
+}
+
 export function BirthdaysPanel() {
   const loadBirthdays = useServerFn(getCommunityBirthdays);
   const [birthdays, setBirthdays] = useState<CommunityBirthdayView[]>([]);
@@ -288,15 +340,11 @@ export function BirthdaysPanel() {
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" role="presentation" onClick={() => setSelectedBirthday(null)}>
           <section role="dialog" aria-modal="true" aria-labelledby="birthday-card-name" className={`seasonal-birthday-card seasonal-birthday-card--${seasonForBirthday(selectedBirthday.birthday_month, selectedBirthday.birthday_day)} relative w-full max-w-md overflow-hidden border border-primary/70 bg-card p-7 text-center shadow-2xl`} onClick={(event) => event.stopPropagation()}>
             <button type="button" aria-label="Cerrar ficha" onClick={() => setSelectedBirthday(null)} className="absolute right-3 top-3 z-20 border border-border px-3 py-1 text-sm text-muted-foreground hover:text-foreground">✕</button>
-            <div className="seasonal-crown mb-5 flex items-center justify-center gap-2 text-2xl text-primary" aria-hidden="true">
-              {seasonForBirthday(selectedBirthday.birthday_month, selectedBirthday.birthday_day) === "primavera" ? "✿ ❀ ✿ ❁ ✿" : null}
-              {seasonForBirthday(selectedBirthday.birthday_month, selectedBirthday.birthday_day) === "verano" ? "✺ ✿ ☼ ✿ ✺" : null}
-              {seasonForBirthday(selectedBirthday.birthday_month, selectedBirthday.birthday_day) === "otono" ? "❧ ✦ ❧ ✦ ❧" : null}
-              {seasonForBirthday(selectedBirthday.birthday_month, selectedBirthday.birthday_day) === "invierno" ? "❄ ✧ ❅ ✧ ❄" : null}
-            </div>
-            <div className="mx-auto flex size-36 items-center justify-center overflow-hidden rounded-full border-2 border-primary bg-background shadow-[0_0_30px_hsl(var(--primary)/.2)]">
-              {selectedBirthday.avatar_url ? <img src={selectedBirthday.avatar_url} alt={`Fotografía de ${selectedBirthday.full_name}`} className="size-full object-cover" /> : <span className="font-display text-5xl text-primary">{selectedBirthday.full_name.trim().charAt(0).toLocaleUpperCase("es-CO")}</span>}
-            </div>
+            <SeasonalPortrait
+              season={seasonForBirthday(selectedBirthday.birthday_month, selectedBirthday.birthday_day)}
+              name={selectedBirthday.full_name}
+              avatarUrl={selectedBirthday.avatar_url}
+            />
             <p className="mt-6 text-xs uppercase tracking-[0.35em] text-primary">Una vuelta más al sol</p>
             <h3 id="birthday-card-name" className="mt-2 break-words font-display text-3xl text-foreground">{selectedBirthday.full_name}</h3>
             <p className="mt-3 font-display text-xl text-primary">{birthdayDate(selectedBirthday.birthday_month, selectedBirthday.birthday_day)}</p>
