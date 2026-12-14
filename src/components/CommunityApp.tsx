@@ -503,7 +503,7 @@ export function CommunityApp() {
               </div>
 
             {view === "birthdays" ? (
-              <BirthdaysPanel fullName={access.fullName} />
+              <BirthdaysPanel />
             ) : view === "events" ? (
               access.isAdmin ? (
                 <div className="space-y-4">
