@@ -18,6 +18,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
 import { BirthdaysPanel } from "@/components/BirthdaysPanel";
+import { BirthdaySettingsForm } from "@/components/BirthdaySettingsForm";
 import { AdminEventsPanel, CommunityEventsPanel } from "@/components/EventsPanels";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -752,6 +753,7 @@ function CommunityArea({
 }) {
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+      <div className="col-span-full"><BirthdaySettingsForm /></div>
       <section className="h-fit border border-border bg-card/70 p-6">
         <div className="flex items-center gap-3">
           <Users className="size-5 text-primary" aria-hidden="true" />
@@ -891,6 +893,7 @@ function AdminArea({
 
   return (
     <div className="space-y-10">
+      <BirthdaySettingsForm />
       <section>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
