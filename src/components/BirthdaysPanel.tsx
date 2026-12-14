@@ -1,9 +1,7 @@
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Cake, CalendarDays, Save, Sparkles } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { getCommunityBirthdays, saveCommunityBirthday } from "@/lib/community.functions";
+import { useEffect, useMemo, useState } from "react";
+import { CalendarDays, Sparkles } from "lucide-react";
+import { getCommunityBirthdays } from "@/lib/community.functions";
 import type { CommunityBirthdayView } from "@/lib/community";
 
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -131,14 +129,10 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, selectedSabbat }: { birthda
   );
 }
 
-export function BirthdaysPanel({ fullName }: { fullName: string }) {
+export function BirthdaysPanel() {
   const loadBirthdays = useServerFn(getCommunityBirthdays);
-  const saveBirthday = useServerFn(saveCommunityBirthday);
   const [birthdays, setBirthdays] = useState<CommunityBirthdayView[]>([]);
-  const [birthdayMonth, setBirthdayMonth] = useState("");
-  const [birthdayDay, setBirthdayDay] = useState("");
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [selectedSeason, setSelectedSeason] = useState<Season>(() => seasonForMonth(new Date().getMonth() + 1));
   const [selectedSabbat, setSelectedSabbat] = useState("Estación actual");
@@ -148,10 +142,6 @@ export function BirthdaysPanel({ fullName }: { fullName: string }) {
     void loadBirthdays().then((result) => {
       if (!active) return;
       setBirthdays(result.birthdays);
-      if (result.ownBirthday) {
-        setBirthdayMonth(String(result.ownBirthday.month));
-        setBirthdayDay(String(result.ownBirthday.day));
-      }
     }).catch(() => {
       if (active) setNotice("No pudimos cargar los cumpleaños. Inténtalo de nuevo.");
     }).finally(() => { if (active) setLoading(false); });
@@ -174,25 +164,6 @@ export function BirthdaysPanel({ fullName }: { fullName: string }) {
     setSelectedSabbat(label);
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const month = Number(birthdayMonth);
-    const day = Number(birthdayDay);
-    if (!month || !day || saving) return;
-    setSaving(true);
-    setNotice("");
-    try {
-      await saveBirthday({ data: { month, day } });
-      const result = await loadBirthdays();
-      setBirthdays(result.birthdays);
-      setNotice("Tu cumpleaños quedó guardado y ya aparece en la rueda del año.");
-    } catch {
-      setNotice("No pudimos guardar la fecha. Inténtalo de nuevo.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
   return (
     <section className="seasonal-birthday-page relative isolate space-y-8 overflow-hidden" data-season={selectedSeason}>
       <SeasonalAtmosphere season={selectedSeason} />
@@ -208,30 +179,8 @@ export function BirthdaysPanel({ fullName }: { fullName: string }) {
           {loading ? <p className="py-16 text-center text-muted-foreground">Consultando la rueda...</p> : <WheelOfTheYear birthdays={birthdays} onSeasonSelect={selectSeason} selectedSabbat={selectedSabbat} />}
         </section>
         <div className="space-y-6">
-          <form onSubmit={submit} className="space-y-4 border border-border bg-card/70 p-6">
-            <div className="flex items-center gap-3">
-              <Cake className="size-5 text-primary" aria-hidden="true" />
-              <h3 className="font-display text-lg text-foreground">Añade tu cumpleaños</h3>
-            </div>
-            <p className="text-sm text-muted-foreground">{fullName}, registra tu día y mes para que el coven pueda situarte en la rueda. No solicitamos ni mostramos el año de nacimiento.</p>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <label htmlFor="community-birthday-day" className="block text-sm text-foreground">Día</label>
-                <Input id="community-birthday-day" type="number" min={1} max={31} placeholder="Día" value={birthdayDay} onChange={(event) => setBirthdayDay(event.target.value)} required />
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="community-birthday-month" className="block text-sm text-foreground">Mes</label>
-                <select id="community-birthday-month" className="h-10 w-full border border-input bg-background px-3 text-sm text-foreground" value={birthdayMonth} onChange={(event) => setBirthdayMonth(event.target.value)} required>
-                  <option value="">Selecciona</option>
-                  {MONTHS.map((month, index) => <option key={month} value={index + 1}>{month}</option>)}
-                </select>
-              </div>
-            </div>
-            <Button type="submit" disabled={!birthdayMonth || !birthdayDay || saving} className="w-full font-display uppercase tracking-wider">
-              <Save aria-hidden="true" /> {saving ? "Guardando..." : "Guardar mi cumpleaños"}
-            </Button>
-            {notice ? <p role="status" className="text-sm text-muted-foreground">{notice}</p> : null}
-          </form>
+          {notice ? <p role="status" className="mb-4 text-sm text-muted-foreground">{notice}</p> : null}
+
           <section className="border border-border bg-card/50 p-6">
             <div className="flex items-center gap-3">
               <CalendarDays className="size-5 text-primary" aria-hidden="true" />
