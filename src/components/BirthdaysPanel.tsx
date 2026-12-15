@@ -306,7 +306,13 @@ function SeasonalPortrait({ season, name, avatarUrl, compact = false }: Seasonal
   );
 }
 
-function SeasonalBirthdayFrame({ birthday }: { birthday: CommunityBirthdayView }) {
+function SeasonalBirthdayFrame({
+  birthday,
+  onClose,
+}: {
+  birthday: CommunityBirthdayView;
+  onClose: () => void;
+}) {
   const season = seasonForBirthday(birthday.birthday_month, birthday.birthday_day);
   const date = `${String(birthday.birthday_day).padStart(2, "0")}/${String(birthday.birthday_month).padStart(2, "0")}`;
 
@@ -315,6 +321,14 @@ function SeasonalBirthdayFrame({ birthday }: { birthday: CommunityBirthdayView }
       className={`birthday-season-frame birthday-season-frame--${season}`}
       aria-label={`Marco de cumpleaños de ${SEASON_INFO[season].title}`}
     >
+      <button
+        type="button"
+        aria-label="Cerrar ficha de cumpleaños"
+        onClick={onClose}
+        className="birthday-season-frame__close"
+      >
+        ✕
+      </button>
       <img
         src={`/birthday-frames/${season}.png`}
         alt=""
@@ -334,8 +348,24 @@ function SeasonalBirthdayFrame({ birthday }: { birthday: CommunityBirthdayView }
           </span>
         )}
       </div>
+      <svg className="birthday-season-frame__name-arc" viewBox="0 0 768 512" aria-hidden="true">
+        <defs>
+          <path id="birthday-name-arc" d="M 272 210 Q 384 125 496 210" />
+        </defs>
+        <text className="birthday-season-frame__name-text">
+          <textPath
+            href="#birthday-name-arc"
+            startOffset="50%"
+            textAnchor="middle"
+            textLength={Math.min(260, Math.max(90, birthday.full_name.length * 15))}
+            lengthAdjust="spacingAndGlyphs"
+          >
+            {birthday.full_name}
+          </textPath>
+        </text>
+      </svg>
       <figcaption className="birthday-season-frame__caption">
-        <span id="birthday-card-name" className="birthday-season-frame__name">
+        <span id="birthday-card-name" className="sr-only">
           {birthday.full_name}
         </span>
         <span className="birthday-season-frame__date">{date}</span>
@@ -440,9 +470,18 @@ export function BirthdaysPanel() {
       </div>
       {selectedBirthday ? (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" role="presentation" onClick={() => setSelectedBirthday(null)}>
-          <section role="dialog" aria-modal="true" aria-labelledby="birthday-card-name" className={`seasonal-birthday-card seasonal-birthday-card--${seasonForBirthday(selectedBirthday.birthday_month, selectedBirthday.birthday_day)} relative w-full max-w-3xl overflow-hidden border border-primary/70 bg-card p-2 text-center shadow-2xl`} onClick={(event) => event.stopPropagation()}>
-            <button type="button" aria-label="Cerrar ficha" onClick={() => setSelectedBirthday(null)} className="absolute right-3 top-3 z-20 border border-border px-3 py-1 text-sm text-muted-foreground hover:text-foreground">✕</button>
-            <SeasonalBirthdayFrame birthday={selectedBirthday} />
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="birthday-card-name"
+            className={`seasonal-birthday-card seasonal-birthday-card--${seasonForBirthday(selectedBirthday.birthday_month, selectedBirthday.birthday_day)} relative w-full overflow-visible border-0 bg-transparent p-0 text-center shadow-none`}
+            style={{ maxWidth: "min(100%, calc((100dvh - 2rem) * 1.5))" }}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <SeasonalBirthdayFrame
+              birthday={selectedBirthday}
+              onClose={() => setSelectedBirthday(null)}
+            />
           </section>
         </div>
       ) : null}

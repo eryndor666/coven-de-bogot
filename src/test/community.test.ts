@@ -30,8 +30,8 @@ describe("community input validation", () => {
   });
 
   it("validates birthday dates and visibility", () => {
-    expect(birthdayInputSchema.safeParse({ month: 2, day: 29, visibility: "community" }).success).toBe(true);
-    expect(birthdayInputSchema.safeParse({ month: 2, day: 30, visibility: "private" }).success).toBe(false);
-    expect(birthdayInputSchema.safeParse({ month: 13, day: 1, visibility: "private" }).success).toBe(false);
+    expect(birthdayInputSchema.safeParse({ month: 2, day: 29, visibility: "members" }).success).toBe(true);
+    expect(birthdayInputSchema.safeParse({ month: 2, day: 30, visibility: "admins" }).success).toBe(false);
+    expect(birthdayInputSchema.safeParse({ month: 13, day: 1, visibility: "admins" }).success).toBe(false);
   });
 });
