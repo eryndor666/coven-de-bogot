@@ -348,9 +348,9 @@ function SeasonalBirthdayFrame({
           </span>
         )}
       </div>
-      <svg className="birthday-season-frame__name-arc" viewBox="0 0 768 512" aria-hidden="true">
+      <svg className="birthday-season-frame__name-arc" viewBox="0 0 288 512" aria-hidden="true">
         <defs>
-          <path id="birthday-name-arc" d="M 272 210 Q 384 125 496 210" />
+          <path id="birthday-name-arc" d="M 28 120 Q 144 30 260 120" />
         </defs>
         <text className="birthday-season-frame__name-text">
           <textPath
@@ -475,7 +475,7 @@ export function BirthdaysPanel() {
             aria-modal="true"
             aria-labelledby="birthday-card-name"
             className={`seasonal-birthday-card seasonal-birthday-card--${seasonForBirthday(selectedBirthday.birthday_month, selectedBirthday.birthday_day)} relative w-full overflow-visible border-0 bg-transparent p-0 text-center shadow-none`}
-            style={{ maxWidth: "min(100%, calc((100dvh - 2rem) * 1.5))" }}
+            style={{ maxWidth: "min(100%, calc((100dvh - 2rem) * 0.5625))" }}
             onClick={(event) => event.stopPropagation()}
           >
             <SeasonalBirthdayFrame

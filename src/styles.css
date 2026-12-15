@@ -343,7 +343,7 @@
 .seasonal-crown::before,.seasonal-crown::after { content:""; display:block; width:3.2rem; height:1px; background:linear-gradient(90deg,transparent,var(--primary)); }
 .seasonal-crown::after { transform:scaleX(-1); }
 .seasonal-birthday-card > * { position:relative; z-index:1; }
-.birthday-season-frame { position:relative; isolation:isolate; width:100%; aspect-ratio:3 / 2; overflow:hidden; background:#100b0b; }
+.birthday-season-frame { position:relative; isolation:isolate; width:100%; aspect-ratio:9 / 16; overflow:hidden; background:#100b0b; }
 .birthday-season-frame__art { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
 .birthday-season-frame__close {
   position:absolute;
@@ -382,9 +382,9 @@
 .birthday-season-frame__photo {
   position:absolute;
   z-index:1;
-  top:42.5%;
+  top:41.2%;
   left:50%;
-  width:36%;
+  width:94%;
   aspect-ratio:1;
   transform:translate(-50%,-50%);
   overflow:hidden;
@@ -393,7 +393,17 @@
   border:1px solid #e3b86e;
   border-radius:50%;
   background:#080605;
-  box-shadow:0 0 0 3px #241207,0 0 18px #000b;
+  animation:birthday-photo-aura 5s ease-in-out infinite;
+}
+.birthday-season-frame__photo::after {
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  background:conic-gradient(from 0deg,transparent 0deg 270deg,#fff0c2 300deg,#c99b54 325deg,transparent 350deg);
+  content:"";
+  mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1px));
+  pointer-events:none;
+  animation:birthday-photo-sparkle 9s linear infinite;
 }
 .birthday-season-frame__caption { position:static; }
 .birthday-season-frame__name-arc {
@@ -413,7 +423,7 @@
   paint-order:stroke;
   filter:drop-shadow(0 1px 2px #000);
   font-family:var(--font-display),"Palatino Linotype",serif;
-  font-size:25px;
+  font-size:22px;
   font-weight:700;
   letter-spacing:.04em;
 }
@@ -421,9 +431,9 @@
   position:absolute;
   z-index:2;
   top:85%;
-  left:38%;
-  width:24%;
-  height:7.5%;
+  left:21.5%;
+  width:57%;
+  height:8%;
   display:grid;
   place-items:center;
   border:1px solid #c7974d;
@@ -577,4 +587,13 @@
 @media (prefers-reduced-motion: reduce) {
   .birthday-portrait-frame::before,
   .birthday-portrait-frame::after { animation:none; opacity:.7; }
+  .birthday-season-frame__photo,
+  .birthday-season-frame__photo::after { animation:none; }
+}
+@keyframes birthday-photo-aura {
+  0%,100% { box-shadow:0 0 0 3px #241207,0 0 16px #000b,0 0 16px #d5aa5c55; }
+  50% { box-shadow:0 0 0 3px #241207,0 0 20px #000b,0 0 30px #f2d18a; }
+}
+@keyframes birthday-photo-sparkle {
+  to { transform:rotate(360deg); }
 }
