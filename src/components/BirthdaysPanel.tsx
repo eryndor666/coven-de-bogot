@@ -334,8 +334,28 @@ function SeasonalBirthdayFrame({ birthday }: { birthday: CommunityBirthdayView }
           </span>
         )}
       </div>
+      <svg
+        className="birthday-season-frame__name-arc"
+        viewBox="0 0 768 512"
+        aria-hidden="true"
+      >
+        <defs>
+          <path id="birthday-name-arc" d="M 272 210 Q 384 125 496 210" />
+        </defs>
+        <text className="birthday-season-frame__name-text">
+          <textPath
+            href="#birthday-name-arc"
+            startOffset="50%"
+            textAnchor="middle"
+            textLength={Math.min(260, Math.max(90, birthday.full_name.length * 15))}
+            lengthAdjust="spacingAndGlyphs"
+          >
+            {birthday.full_name}
+          </textPath>
+        </text>
+      </svg>
       <figcaption className="birthday-season-frame__caption">
-        <span id="birthday-card-name" className="birthday-season-frame__name">
+        <span id="birthday-card-name" className="sr-only">
           {birthday.full_name}
         </span>
         <span className="birthday-season-frame__date">{date}</span>
