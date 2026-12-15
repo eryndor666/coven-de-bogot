@@ -334,9 +334,7 @@
 
 
 /* Ornate, season-specific birthday profile frame. */
-.seasonal-birthday-card { isolation:isolate; background-image:radial-gradient(ellipse at 50% 0%,color-mix(in oklab,var(--primary) 19%,transparent),transparent 62%),linear-gradient(145deg,color-mix(in oklab,var(--card) 96%,var(--primary) 4%),var(--card)); }
-.seasonal-birthday-card::before { content:""; position:absolute; inset:9px; border:1px solid color-mix(in oklab,var(--primary) 65%,transparent); pointer-events:none; }
-.seasonal-birthday-card::after { content:"✧  ❧  ✧"; position:absolute; inset:auto 0 9px; color:var(--primary); font-size:13px; letter-spacing:1.1em; pointer-events:none; }
+.seasonal-birthday-card { isolation:isolate; background:transparent; }
 .seasonal-birthday-card--primavera { box-shadow:0 0 55px oklch(0.55 0.12 145 / 18%); }
 .seasonal-birthday-card--verano { box-shadow:0 0 55px oklch(0.7 0.15 80 / 20%); }
 .seasonal-birthday-card--otono { box-shadow:0 0 55px oklch(0.55 0.14 35 / 20%); }
@@ -347,6 +345,40 @@
 .seasonal-birthday-card > * { position:relative; z-index:1; }
 .birthday-season-frame { position:relative; isolation:isolate; width:100%; aspect-ratio:3 / 2; overflow:hidden; background:#100b0b; }
 .birthday-season-frame__art { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.birthday-season-frame__close {
+  position:absolute;
+  top:1.5%;
+  right:1.5%;
+  z-index:4;
+  display:grid;
+  width:clamp(2rem,4vw,2.7rem);
+  height:clamp(2rem,4vw,2.7rem);
+  place-items:center;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  color:#ffe2a8;
+  cursor:pointer;
+  font-family:var(--font-display),"Palatino Linotype",serif;
+  font-size:clamp(1.7rem,3.8vw,2.35rem);
+  line-height:1;
+  text-shadow:0 1px 3px #160903,0 0 8px #261004;
+  transition:color 160ms ease,transform 160ms ease;
+}
+.birthday-season-frame__close::before,
+.birthday-season-frame__close::after {
+  position:absolute;
+  top:50%;
+  color:#e4bd75;
+  content:"❧";
+  font-size:.65rem;
+  line-height:1;
+}
+.birthday-season-frame__close::before { right:calc(100% - .2rem); }
+.birthday-season-frame__close::after { left:calc(100% - .2rem); transform:scaleX(-1); }
+.birthday-season-frame__close:hover { color:#fff1d2; transform:scale(1.08); }
+.birthday-season-frame__close:focus-visible { outline:2px solid #ffe2a8; outline-offset:2px; }
 .birthday-season-frame__photo {
   position:absolute;
   z-index:1;
