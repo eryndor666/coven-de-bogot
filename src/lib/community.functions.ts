@@ -380,7 +380,7 @@ export const getCommunityBirthdays = createServerFn({ method: "GET" })
 
     const birthdays = await Promise.all((data ?? [])
       .filter((person) => (person.status === "approved" || adminIds.has(person.user_id)) &&
-        (admin || person.birthday_visibility === "members"))
+        (person.birthday_visibility !== "hidden" && (admin || person.birthday_visibility === "members")))
       .map(async (person) => {
         let avatarUrl: string | null = null;
         if (person.avatar_path) {
