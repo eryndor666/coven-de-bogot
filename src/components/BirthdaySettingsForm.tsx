@@ -92,16 +92,22 @@ export function BirthdaySettingsForm({ userId }: Props) {
     event.preventDefault();
     const monthNumber = Number(month);
     const dayNumber = Number(day);
-    if (!monthNumber || !dayNumber || saving) return;
-    const maxDay = new Date(Date.UTC(2024, monthNumber, 0)).getUTCDate();
-    if (dayNumber < 1 || dayNumber > maxDay) {
-      setNotice("Selecciona una fecha válida.");
+    if (saving) return;
+    if (visibility !== "hidden" && (!monthNumber || !dayNumber)) {
+      setNotice("Selecciona el día y el mes de tu cumpleaños.");
       return;
+    }
+    if (monthNumber && dayNumber) {
+      const maxDay = new Date(Date.UTC(2024, monthNumber, 0)).getUTCDate();
+      if (dayNumber < 1 || dayNumber > maxDay) {
+        setNotice("Selecciona una fecha válida.");
+        return;
+      }
     }
     setSaving(true);
     setNotice("");
     try {
-      await save({ data: { userId, month: monthNumber, day: dayNumber, visibility } });
+      await save({ data: { userId, month: monthNumber || null, day: dayNumber || null, visibility } });
       setNotice(visibility === "members"
         ? "Cumpleaños guardado: visible para todos los integrantes aprobados."
         : visibility === "admins"
@@ -141,11 +147,11 @@ export function BirthdaySettingsForm({ userId }: Props) {
           <div className="grid grid-cols-2 gap-3">
             <label className="space-y-2 text-sm text-foreground">
               Día
-              <input type="number" min={1} max={31} required value={day} onChange={(event) => setDay(event.target.value)} placeholder="Día" className="h-10 w-full border border-input bg-background px-3 text-foreground" />
+              <input type="number" min={1} max={31} required={visibility !== "hidden"} value={day} onChange={(event) => setDay(event.target.value)} placeholder="Día" className="h-10 w-full border border-input bg-background px-3 text-foreground" />
             </label>
             <label className="space-y-2 text-sm text-foreground">
               Mes
-              <select required value={month} onChange={(event) => setMonth(event.target.value)} className="h-10 w-full border border-input bg-background px-3 text-foreground">
+              <select required={visibility !== "hidden"} value={month} onChange={(event) => setMonth(event.target.value)} className="h-10 w-full border border-input bg-background px-3 text-foreground">
                 <option value="">Selecciona</option>
                 {MONTHS.map((name, index) => <option key={name} value={index + 1}>{name}</option>)}
               </select>
@@ -162,7 +168,7 @@ export function BirthdaySettingsForm({ userId }: Props) {
           <p className="text-xs leading-relaxed text-muted-foreground">
             {visibility === "members" ? "Tu nombre, fotografía y día/mes podrán verse dentro de la comunidad." : visibility === "admins" ? "Tu cumpleaños y fotografía solo podrán ser consultados por administración y por ti." : "Tu fecha y fotografía se conservarán en tus preferencias, pero no aparecerán en la rueda ni en la lista de cumpleaños para nadie."}
           </p>
-          <Button type="submit" disabled={!month || !day || saving || uploading} className="font-display uppercase tracking-wider">
+          <Button type="submit" disabled={(visibility !== "hidden" && (!month || !day)) || saving || uploading} className="font-display uppercase tracking-wider">
             <Save aria-hidden="true" /> {saving ? "Guardando..." : "Guardar preferencias"}
           </Button>
           {notice ? <p role="status" className="text-sm text-muted-foreground">{notice}</p> : null}
