@@ -56,7 +56,7 @@ export type CommunityProfile = {
   birthday_month: number | null;
   birthday_day: number | null;
   birthday_public: boolean;
-  birthday_visibility?: "members" | "admins";
+  birthday_visibility?: "members" | "admins" | "hidden";
   avatar_path?: string | null;
   created_at: string;
 };
@@ -95,5 +95,14 @@ export type CommunityAccess = {
 export type AdminMemberView = Omit<CommunityProfile, "birthday_month" | "birthday_day" | "birthday_public"> & { isAdmin: boolean; emailConfirmed: boolean; notes: CommunityAdminNote[] };
 
 
-export const birthdayInputSchema = z.object({ userId: z.uuid().optional(), month: z.number().int().min(1).max(12), day: z.number().int().min(1).max(31), visibility: z.enum(["members", "admins", "hidden"]) }).refine(({ month, day }) => day <= new Date(Date.UTC(2024, month, 0)).getUTCDate(), { message: "La fecha de cumpleaños no es válida." });
+export const birthdayInputSchema = z.object({
+  userId: z.uuid().optional(),
+  month: z.number().int().min(1).max(12).nullable(),
+  day: z.number().int().min(1).max(31).nullable(),
+  visibility: z.enum(["members", "admins", "hidden"]),
+}).refine(({ visibility, month, day }) => visibility === "hidden" || (month !== null && day !== null), {
+  message: "Selecciona el día y el mes de tu cumpleaños.",
+}).refine(({ month, day }) => month === null || day === null || day <= new Date(Date.UTC(2024, month, 0)).getUTCDate(), {
+  message: "La fecha de cumpleaños no es válida.",
+});
 export type CommunityBirthdayView = { user_id: string; full_name: string; birthday_month: number; birthday_day: number; avatar_url: string | null };
