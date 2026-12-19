@@ -480,3 +480,29 @@ export const saveCommunityBirthdayAvatar = createServerFn({ method: "POST" })
     }
     return { ok: true };
   });
+
+export const deleteCommunityBirthday = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator(z.object({ userId: z.uuid() }))
+  .handler(async ({ data, context }) => {
+    if (!(await isCommunityAdmin(context.userId))) {
+      throw new Error("No tienes permisos de administración.");
+    }
+    if (await isCommunityAdmin(data.userId)) {
+      throw new Error("No puedes eliminar el cumpleaños de otra cuenta administradora.");
+    }
+    const db = getCommunityAdminClient();
+    const { data: profile, error: lookupError } = await db
+      .from("community_profiles")
+      .select("user_id")
+      .eq("user_id", data.userId)
+      .maybeSingle();
+    if (lookupError) reportDatabaseError("community birthday deletion lookup", lookupError);
+    if (!profile) throw new Error("No encontramos el perfil del integrante.");
+    const { error } = await db
+      .from("community_profiles")
+      .update({ birthday_month: null, birthday_day: null, birthday_visibility: "admins", birthday_public: false })
+      .eq("user_id", data.userId);
+    if (error) reportDatabaseError("community birthday deletion", error);
+    return { ok: true };
+  });
