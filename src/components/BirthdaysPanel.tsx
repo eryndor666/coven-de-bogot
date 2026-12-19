@@ -460,12 +460,12 @@ export function BirthdaysPanel() {
   }
 
   async function removeBirthday(person: CommunityBirthdayView) {
-    if (!isAdmin || !window.confirm(`¿Eliminar el cumpleaños de ${person.full_name}? Esta acción quitará su fecha de la rueda y del calendario.`)) return;
+    if (!isAdmin || !window.confirm(`¿Quitar la visibilidad del cumpleaños de ${person.full_name}? La fecha se conservará, pero dejará de aparecer en la rueda y el calendario.`)) return;
     try {
       await deleteBirthday({ data: { userId: person.user_id } });
       setBirthdays((current) => current.filter((item) => item.user_id !== person.user_id));
       setSelectedBirthday((current) => current?.user_id === person.user_id ? null : current);
-      setNotice(`Se eliminó el cumpleaños de ${person.full_name}.`);
+      setNotice(`Se quitó la visibilidad del cumpleaños de ${person.full_name}.`);
     } catch {
       setNotice("No pudimos eliminar el cumpleaños. Inténtalo de nuevo.");
     }
@@ -524,7 +524,7 @@ export function BirthdaysPanel() {
                                     <span className="mt-1 block text-sm text-primary">{person.birthday_day} de {monthName}</span>
                                   </span>
                                 </button>
-                                {isAdmin ? <button type="button" onClick={() => void removeBirthday(person)} aria-label={`Eliminar cumpleaños de ${person.full_name}`} title="Eliminar cumpleaños" className="self-center border border-border p-2 text-muted-foreground transition-colors hover:border-destructive hover:text-destructive focus-visible:outline focus-visible:outline-2 focus-visible:outline-destructive"><Trash2 className="size-4" /></button> : null}
+                                {isAdmin ? <button type="button" onClick={() => void removeBirthday(person)} aria-label={`Quitar visibilidad del cumpleaños de ${person.full_name}`} title="Quitar visibilidad" className="self-center border border-border p-2 text-muted-foreground transition-colors hover:border-destructive hover:text-destructive focus-visible:outline focus-visible:outline-2 focus-visible:outline-destructive"><Trash2 className="size-4" /></button> : null}
                               </li>
                             ))}
                           </ol>
