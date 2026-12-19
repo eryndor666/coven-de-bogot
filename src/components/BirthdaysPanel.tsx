@@ -76,7 +76,7 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, onBirthdaySelect, selectedS
   const clusters: typeof sortedBirthdays[] = [];
   for (const entry of sortedBirthdays) {
     const current = clusters[clusters.length - 1];
-    if (!current || entry.day - current[current.length - 1].day > 5) {
+    if (!current || entry.day - current[0].day > 5) {
       clusters.push([entry]);
     } else {
       current.push(entry);
@@ -99,7 +99,7 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, onBirthdaySelect, selectedS
     const tangent = { x: -Math.sin(angle), y: Math.cos(angle) };
     return cluster.map(({ person, day }, index) => {
       const anchor = pointAt(((day - 1) % 365) + 1, 158);
-      const offset = (index - (cluster.length - 1) / 2) * 46;
+      const offset = (index - (cluster.length - 1) / 2) * 52;
       return {
         ...person,
         x: center.x + tangent.x * offset,
