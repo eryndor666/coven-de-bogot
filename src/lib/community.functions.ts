@@ -418,12 +418,10 @@ export const saveCommunityBirthday = createServerFn({ method: "POST" })
     if (!target && targetUserId !== context.userId) throw new Error("No encontramos el perfil que deseas editar.");
     const visibility = data.visibility;
     if (target) {
-      const { error } = await db.from("community_profiles").update({
-        birthday_month: data.month,
-        birthday_day: data.day,
-        birthday_visibility: visibility,
-        birthday_public: visibility === "members",
-      }).eq("user_id", targetUserId);
+      const updates = visibility === "hidden"
+        ? { birthday_visibility: visibility, birthday_public: false }
+        : { birthday_month: data.month, birthday_day: data.day, birthday_visibility: visibility, birthday_public: visibility === "members" };
+      const { error } = await db.from("community_profiles").update(updates).eq("user_id", targetUserId);
       if (error) reportDatabaseError("community birthday update", error);
     } else if (admin && targetUserId === context.userId) {
       const { data: authResult, error: authError } = await db.auth.admin.getUserById(context.userId);
@@ -501,7 +499,7 @@ export const deleteCommunityBirthday = createServerFn({ method: "POST" })
     if (!profile) throw new Error("No encontramos el perfil del integrante.");
     const { error } = await db
       .from("community_profiles")
-      .update({ birthday_month: null, birthday_day: null, birthday_visibility: "admins", birthday_public: false })
+      .update({ birthday_visibility: "hidden", birthday_public: false })
       .eq("user_id", data.userId);
     if (error) reportDatabaseError("community birthday deletion", error);
     return { ok: true };
