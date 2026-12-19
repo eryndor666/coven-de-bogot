@@ -14,7 +14,7 @@ export function BirthdaySettingsForm({ userId }: Props) {
   const saveAvatar = useServerFn(saveCommunityBirthdayAvatar);
   const [month, setMonth] = useState("");
   const [day, setDay] = useState("");
-  const [visibility, setVisibility] = useState<"members" | "admins">("admins");
+  const [visibility, setVisibility] = useState<"members" | "admins" | "hidden">("admins");
   const [avatarPath, setAvatarPath] = useState<string | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -104,7 +104,9 @@ export function BirthdaySettingsForm({ userId }: Props) {
       await save({ data: { userId, month: monthNumber, day: dayNumber, visibility } });
       setNotice(visibility === "members"
         ? "Cumpleaños guardado: visible para todos los integrantes aprobados."
-        : "Cumpleaños guardado: visible únicamente para administración.");
+        : visibility === "admins"
+          ? "Cumpleaños guardado: visible únicamente para administración."
+          : "Preferencia guardada: tu cumpleaños ya no aparece en el cuadro de cumpleaños.");
     } catch {
       setNotice("No pudimos guardar los cambios. Inténtalo de nuevo.");
     } finally {
@@ -151,13 +153,14 @@ export function BirthdaySettingsForm({ userId }: Props) {
           </div>
           <label className="block space-y-2 text-sm text-foreground">
             Privacidad del cumpleaños
-            <select value={visibility} onChange={(event) => setVisibility(event.target.value as "members" | "admins")} className="h-10 w-full border border-input bg-background px-3 text-foreground">
+            <select value={visibility} onChange={(event) => setVisibility(event.target.value as "members" | "admins" | "hidden")} className="h-10 w-full border border-input bg-background px-3 text-foreground">
               <option value="members">Visible para todos los integrantes aprobados</option>
               <option value="admins">Visible únicamente para administradores</option>
+              <option value="hidden">No mostrar mi cumpleaños en el cuadro</option>
             </select>
           </label>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            {visibility === "members" ? "Tu nombre, fotografía y día/mes podrán verse dentro de la comunidad." : "Tu cumpleaños y fotografía solo podrán ser consultados por administración y por ti."}
+            {visibility === "members" ? "Tu nombre, fotografía y día/mes podrán verse dentro de la comunidad." : visibility === "admins" ? "Tu cumpleaños y fotografía solo podrán ser consultados por administración y por ti." : "Tu fecha y fotografía se conservarán en tus preferencias, pero no aparecerán en la rueda ni en la lista de cumpleaños para nadie."}
           </p>
           <Button type="submit" disabled={!month || !day || saving || uploading} className="font-display uppercase tracking-wider">
             <Save aria-hidden="true" /> {saving ? "Guardando..." : "Guardar preferencias"}
