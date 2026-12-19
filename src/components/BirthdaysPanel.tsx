@@ -477,38 +477,46 @@ export function BirthdaysPanel() {
               </div>
               <span className="text-sm text-muted-foreground">{upcoming.length} {upcoming.length === 1 ? "cumpleaños visible" : "cumpleaños visibles"}</span>
             </div>
-            {loading ? <p className="mt-5 text-muted-foreground">Consultando el calendario...</p> : upcoming.length ? (
-              <ol className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {upcoming.map((person) => (
-                  <li key={person.user_id}>
-                    <button
-                      type="button"
-                      aria-label={`Ver ficha de ${person.full_name}`}
-                      onClick={() => setSelectedBirthday(person)}
-                      className="group flex min-h-28 w-full items-center gap-2 border border-border bg-background/70 px-3 py-3 text-left shadow-sm transition-colors hover:border-primary/70 hover:bg-card/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:gap-4 sm:px-5"
-                    >
-                      <SeasonalPortrait
-                        season={seasonForBirthday(person.birthday_month, person.birthday_day)}
-                        name={person.full_name}
-                        avatarUrl={person.avatar_url}
-                        compact
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className="block break-words text-lg font-semibold leading-snug text-foreground group-hover:text-primary sm:text-xl">
-                          {person.full_name}
+            {loading ? <p className="mt-5 text-muted-foreground">Consultando el calendario...</p> : (
+              <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {MONTHS.map((monthName, monthIndex) => {
+                  const monthBirthdays = upcoming.filter((person) => person.birthday_month === monthIndex + 1)
+                    .sort((a, b) => a.birthday_day - b.birthday_day || a.full_name.localeCompare(b.full_name, "es"));
+                  return (
+                    <details key={monthName} className="group border border-border bg-background/55 open:border-primary/60">
+                      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-foreground marker:content-none [&::-webkit-details-marker]:hidden">
+                        <span className="flex items-center gap-2 font-display text-lg capitalize">
+                          <span aria-hidden="true" className="text-primary">✧</span>{monthName}
+                          <span className="font-sans text-xs text-muted-foreground">({monthBirthdays.length})</span>
                         </span>
-                        <span className="mt-1 block font-display text-base text-primary sm:text-lg">
-                          {birthdayDate(person.birthday_month, person.birthday_day)}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className="mt-5 border border-dashed border-border bg-background/40 p-6 text-center text-base leading-relaxed text-muted-foreground">
-                Todavía no hay cumpleaños visibles. Los nombres aparecerán aquí y en el calendario cuando una persona integrante registre su fecha y elija compartirla con todos los integrantes.
-              </p>
+                        <span aria-hidden="true" className="text-primary transition-transform group-open:rotate-180">⌄</span>
+                      </summary>
+                      <div className="border-t border-border px-3 py-3">
+                        {monthBirthdays.length ? (
+                          <ol className="space-y-2">
+                            {monthBirthdays.map((person) => (
+                              <li key={person.user_id}>
+                                <button
+                                  type="button"
+                                  aria-label={`Ver ficha de ${person.full_name}`}
+                                  onClick={() => setSelectedBirthday(person)}
+                                  className="group/person flex min-h-20 w-full items-center gap-3 border border-border/70 bg-card/60 px-3 py-2 text-left transition-colors hover:border-primary/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                                >
+                                  <SeasonalPortrait season={seasonForBirthday(person.birthday_month, person.birthday_day)} name={person.full_name} avatarUrl={person.avatar_url} compact />
+                                  <span className="min-w-0 flex-1">
+                                    <span className="block break-words font-semibold text-foreground group-hover/person:text-primary">{person.full_name}</span>
+                                    <span className="mt-1 block text-sm text-primary">{person.birthday_day} de {monthName}</span>
+                                  </span>
+                                </button>
+                              </li>
+                            ))}
+                          </ol>
+                        ) : <p className="py-3 text-center text-sm text-muted-foreground">Aún no hay cumpleaños visibles.</p>}
+                      </div>
+                    </details>
+                  );
+                })}
+              </div>
             )}
           </section>
         </section>
