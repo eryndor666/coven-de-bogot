@@ -64,12 +64,51 @@ function birthdayDate(month: number, day: number) {
 }
 function WheelOfTheYear({ birthdays, onSeasonSelect, onBirthdaySelect, selectedSabbat }: { birthdays: CommunityBirthdayView[]; onSeasonSelect: (season: Season, label: string) => void; onBirthdaySelect: (person: CommunityBirthdayView) => void; selectedSabbat: string }) {
   const monthStarts = MONTH_LENGTHS.map((_, index) => ordinalDay(index + 1, 1));
-  const markers = birthdays.map((person, index) => {
-    const day = ordinalDay(person.birthday_month, person.birthday_day);
-    const sameDay = birthdays.filter((other) => other.birthday_month === person.birthday_month && other.birthday_day === person.birthday_day);
-    const offset = sameDay.length > 1 ? (sameDay.indexOf(person) - (sameDay.length - 1) / 2) * 13 : 0;
-    const point = pointAt(day, 158 + offset);
-    return { ...person, ...point, index };
+  // Los cumpleaños cercanos se distribuyen en abanico para que las varitas
+  // no compartan la misma zona táctil. Cada una conserva una línea guía hacia
+  // su fecha exacta en la rueda.
+  const sortedBirthdays = birthdays
+    .map((person) => ({
+      person,
+      day: ordinalDay(person.birthday_month, person.birthday_day),
+    }))
+    .sort((a, b) => a.day - b.day || a.person.full_name.localeCompare(b.person.full_name, "es"));
+  const clusters: typeof sortedBirthdays[] = [];
+  for (const entry of sortedBirthdays) {
+    const current = clusters[clusters.length - 1];
+    if (!current || entry.day - current[current.length - 1].day > 5) {
+      clusters.push([entry]);
+    } else {
+      current.push(entry);
+    }
+  }
+  // También agrupa fechas próximas a ambos lados del cambio de año.
+  if (clusters.length > 1) {
+    const first = clusters[0];
+    const last = clusters[clusters.length - 1];
+    if (first[0].day + 365 - last[last.length - 1].day <= 5) {
+      clusters[0] = [...last, ...first.map((entry) => ({ ...entry, day: entry.day + 365 }))];
+      clusters.pop();
+    }
+  }
+  const markers = clusters.flatMap((cluster) => {
+    const centerDay = cluster.reduce((sum, entry) => sum + entry.day, 0) / cluster.length;
+    const normalizedCenterDay = ((centerDay - 1) % 365) + 1;
+    const center = pointAt(normalizedCenterDay, 158);
+    const angle = (normalizedCenterDay / 365) * Math.PI * 2 - Math.PI / 2;
+    const tangent = { x: -Math.sin(angle), y: Math.cos(angle) };
+    return cluster.map(({ person, day }, index) => {
+      const anchor = pointAt(((day - 1) % 365) + 1, 158);
+      const offset = (index - (cluster.length - 1) / 2) * 46;
+      return {
+        ...person,
+        x: center.x + tangent.x * offset,
+        y: center.y + tangent.y * offset,
+        anchorX: anchor.x,
+        anchorY: anchor.y,
+        index,
+      };
+    });
   });
 
   // Fechas de inicio aproximadas de los signos tropicales; cada signo ocupa
@@ -198,7 +237,13 @@ function WheelOfTheYear({ birthdays, onSeasonSelect, onBirthdaySelect, selectedS
         <text x="280" y="286" textAnchor="middle" dominantBaseline="middle" fill="var(--primary)" stroke="url(#wheel-core)" strokeWidth="4" strokeLinejoin="round" paintOrder="stroke" fontSize="18" fontWeight="700" letterSpacing="1.6">AÑO</text>
         <text x="280" y="309" textAnchor="middle" dominantBaseline="middle" fill="var(--muted-foreground)" stroke="url(#wheel-core)" strokeWidth="3" strokeLinejoin="round" paintOrder="stroke" fontSize="8" fontWeight="600" letterSpacing="1.1">COVEN BOGOTÁ</text>
 
-        {/* Cumpleaños: cada integrante tiene una varita mágica propia */}
+        {/* Líneas guía discretas: conectan cada varita con su fecha exacta. */}
+        {markers.map((person) => (
+          Math.hypot(person.x - person.anchorX, person.y - person.anchorY) > 2
+            ? <line key={"birthday-guide-" + person.user_id} x1={person.anchorX} y1={person.anchorY} x2={person.x} y2={person.y} stroke="var(--primary)" strokeOpacity=".48" strokeWidth="1.15" strokeDasharray="2 3" pointerEvents="none" />
+            : null
+        ))}
+        {/* Cumpleaños: varitas separadas en abanico cuando las fechas están próximas. */}
         {markers.map((person) => {
           const wand = wandVariant(person.user_id);
           return (
